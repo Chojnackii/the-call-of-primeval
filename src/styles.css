@@ -83,7 +83,7 @@ button.ghost { background: transparent; color: var(--text); border: 1px solid va
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ph { color: var(--muted); font-size: .8rem; }
 .meta { display: flex; justify-content: space-between; gap: .4rem; padding: .4rem .55rem; font-size: .85rem; }
-.meta .tag { color: var(--t, var(--c)); }
+.meta .tag { color: var(--t, var(--c)); font-size: 1.15rem; font-weight: 700; line-height: 1; }
 
 .drop { border: 2px dashed var(--line); border-radius: 6px; padding: 1.75rem 1.25rem;
   text-align: center; display: grid; gap: .6rem; justify-items: center; margin-bottom: 1rem; }

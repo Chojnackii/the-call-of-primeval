@@ -1,6 +1,6 @@
 // Rozpiska kart 1-102: podpowiedź dla aplikacji (nie twarda reguła w bazie).
 export const ZONES = {
-  alpha:  { label: 'Alpha',  letter: 'A', color: '#8A9099' },
+  alpha:  { label: 'Alpha',  letter: 'Α', color: '#8A9099' },
   theta:  { label: 'Theta',  letter: 'Θ', color: '#10A37F' },
   lambda: { label: 'Lambda', letter: 'Λ', color: '#3B82F6' },
   sigma:  { label: 'Sigma',  letter: 'Σ', color: '#8B5CF6' },

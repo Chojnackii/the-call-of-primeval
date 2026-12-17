@@ -165,7 +165,7 @@ export default function Library({ session, onAdd, onBackup }) {
       </div>
       <div className="meta">
         <b>#{pad(s.id)}</b>
-        {s.zone && <span className="tag">{ZONES[s.zone].letter} {ZONES[s.zone].label}</span>}
+        {s.zone && <span className="tag" title={`Strefa ${ZONES[s.zone].label}`} aria-label={`Strefa ${ZONES[s.zone].label}`}>{ZONES[s.zone].letter}</span>}
       </div>
     </li>
   )
