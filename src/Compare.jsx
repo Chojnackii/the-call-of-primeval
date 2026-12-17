@@ -37,7 +37,7 @@ export default function Compare({ cards, thumbs, onClose }) {
         <h2>Porównanie kart</h2>
         <button className="ghost" onClick={onClose}>Zamknij</button>
       </div>
-      <div className="cmpbody">
+      <div className="cmpbody fit">
         <div className="cmpgrid" style={{ '--n': cards.length }}>
           {cards.map(c => (
             <div key={c.id} className="cmpcol"

@@ -9,6 +9,7 @@ export default function Show({ cards, thumbs, onClose }) {
   const [urls, setUrls] = useState({})
   const [ui, setUi] = useState(true)
   const [auto, setAuto] = useState(false)
+  const [secs, setSecs] = useState(4)
   const hide = useRef()
   const touch = useRef(null)
   const n = cards.length
@@ -32,9 +33,9 @@ export default function Show({ cards, thumbs, onClose }) {
 
   useEffect(() => {
     if (!auto) return
-    const t = setInterval(() => go(1), 6000)
+    const t = setInterval(() => go(1), secs * 1000)
     return () => clearInterval(t)
-  }, [auto, go])
+  }, [auto, go, secs])
 
   useEffect(() => {
     const onKey = e => {
@@ -68,6 +69,11 @@ export default function Show({ cards, thumbs, onClose }) {
       <div className="showtop">
         <span>{i + 1} / {n} · #{pad(card.id)} {card.name || ''}</span>
         <div className="inline">
+          <label>Co
+            <select value={secs} onChange={e => { setSecs(Number(e.target.value)); poke() }} aria-label="Co ile sekund zmieniać kartę">
+              {[2, 3, 4, 5, 6, 8, 10, 15, 20, 30].map(v => <option key={v} value={v}>{v} s</option>)}
+            </select>
+          </label>
           <button className="ghost" onClick={() => setAuto(a => !a)} aria-pressed={auto}>{auto ? '❚❚ Auto' : '▶ Auto'}</button>
           {document.fullscreenEnabled && <button className="ghost" onClick={toggleFull}>Pełny ekran</button>}
           <button className="ghost" onClick={onClose} aria-label="Zamknij pokaz">✕</button>
