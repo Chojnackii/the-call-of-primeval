@@ -165,10 +165,7 @@ export default function Library({ session, onAdd, onBackup }) {
       </div>
       <div className="meta">
         <b>#{pad(s.id)}</b>
-        <span className="tag">
-          {s.zone ? ZONES[s.zone].letter : TYPE_LETTER[s.type]}
-          {' '}{TYPES[s.type]?.label}
-        </span>
+        {s.zone && <span className="tag">{ZONES[s.zone].letter} {ZONES[s.zone].label}</span>}
       </div>
     </li>
   )
