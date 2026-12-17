@@ -271,7 +271,7 @@ export default function CardViewer({ list, openId, thumbs, online, existingIds, 
         <button className="nav left" disabled={!prev} onClick={() => onNavigate(prev.id)} aria-label="Poprzednia karta">‹</button>
         <button className="nav right" disabled={!next} onClick={() => onNavigate(next.id)} aria-label="Następna karta">›</button>
         <span className="counter-pill">{idx + 1} / {list.length}</span>
-        <div className="vtitle" title={card.name || ''}>{card.name || 'Karta bez nazwy'}</div>
+        <div className="vtitle" title={card.name || ''}><span>{card.name || 'Karta bez nazwy'}</span></div>
         <button className="vclose" onClick={onClose} aria-label="Zamknij">✕</button>
         <button className="vmore" aria-label="Pokaż opcje karty"
           onClick={() => sideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>⌄</button>
