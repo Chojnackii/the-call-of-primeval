@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { StatIcon, STAT_META, showStat } from './StatIcons'
 import { supabase } from './supabase'
 import CardViewer from './CardViewer.jsx'
+import Compare from './Compare.jsx'
 import { useInstall } from './install'
 import { useOnline, resolveImages, readCardsCache, writeCardsCache } from './offline'
 import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber, colorOf, textColorOf } from './cardSpec'
@@ -44,6 +45,10 @@ export default function Library({ session, onAdd, onBackup }) {
   const online = useOnline()
   const installer = useInstall()
   const [openId, setOpenId] = useState(null)
+  const [cmpMode, setCmpMode] = useState(false)
+  const [picked, setPicked] = useState([])
+  const [showCmp, setShowCmp] = useState(false)
+  const togglePick = id => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : p.length >= 3 ? p : [...p, id])
 
   // Karty: z bazy, a bez sieci (lub przy błędzie sieci) z kopii zapisanej na urządzeniu
   useEffect(() => {
@@ -185,11 +190,12 @@ export default function Library({ session, onAdd, onBackup }) {
   }
 
   const renderTile = s => (
-    <li key={s.id} className={'tile' + (s.card ? ' open' : ' missing')}
+    <li key={s.id} className={'tile' + (s.card ? ' open' : ' missing') + (picked.includes(s.id) ? ' picked' : '')}
       style={{ '--c': colorOf(s.type, s.zone, s.card?.accent), '--t': textColorOf(s.type, s.zone, s.card?.accent) }}
       {...(s.card ? { tabIndex: 0, role: 'button', 'aria-label': `Otwórz kartę ${s.id}`,
-        onClick: () => setOpenId(s.id),
-        onKeyDown: e => { if (e.key === 'Enter') setOpenId(s.id) } } : {})}>
+        'aria-pressed': cmpMode ? picked.includes(s.id) : undefined,
+        onClick: () => (cmpMode ? togglePick(s.id) : setOpenId(s.id)),
+        onKeyDown: e => { if (e.key === 'Enter') (cmpMode ? togglePick(s.id) : setOpenId(s.id)) } } : {})}>
       <div className="tname" title={[s.card?.name, s.card?.subtitle].filter(Boolean).join(', ')}>
         <span>{s.card?.name || '\u00a0'}</span>
         {s.card?.subtitle && <small>{s.card.subtitle}</small>}
@@ -271,11 +277,17 @@ export default function Library({ session, onAdd, onBackup }) {
                   onClick={() => setZone(k)}>{l}</button>
               ))}
             </div>
-            <label className="check">
-              <input type="checkbox" checked={onlyMissing}
-                onChange={e => setOnlyMissing(e.target.checked)} />
-              Tylko brakujące
-            </label>
+            <div className="filterrow">
+              <label className="check">
+                <input type="checkbox" checked={onlyMissing}
+                  onChange={e => setOnlyMissing(e.target.checked)} />
+                Tylko brakujące
+              </label>
+              <button className={'chip' + (cmpMode ? ' on' : '')}
+                onClick={() => { setCmpMode(m => !m); setPicked([]) }}>
+                Porównaj karty
+              </button>
+            </div>
           </section>
 
           <p className="muted small">Pokazano {visible.length} z {TOTAL_CARDS}</p>
@@ -356,6 +368,17 @@ export default function Library({ session, onAdd, onBackup }) {
             <span>Menu</span>
           </button>
 
+        {cmpMode && (
+          <div className="cmpfloat" role="status">
+            <span>Wybrano {picked.length} z 3{picked.length < 2 ? ' (wybierz min. 2)' : ''}</span>
+            <button disabled={picked.length < 2} onClick={() => setShowCmp(true)}>Porównaj</button>
+            <button className="ghost" onClick={() => { setCmpMode(false); setPicked([]) }}>Anuluj</button>
+          </div>
+        )}
+        {showCmp && (
+          <Compare cards={picked.map(id => cards.find(c => c.id === id)).filter(Boolean)}
+            thumbs={thumbs} onClose={() => setShowCmp(false)} />
+        )}
       {openId != null && (() => {
         const withCards = visible.filter(x => x.card)
         const list = withCards.some(x => x.id === openId)
