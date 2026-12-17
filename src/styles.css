@@ -206,3 +206,13 @@ button.ghost.danger { background: transparent; color: var(--danger); border-colo
 .drawer-actions .notice { margin: 0; }
 .drawer-sub { margin: 1rem 1rem .25rem; font-family: 'Spectral', Georgia, serif; font-size: 1.1rem; }
 .drawer-total { padding-top: .25rem; }
+
+.iconbtn { display: inline-grid; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; flex: none; }
+.iconbtn svg { display: block; }
+
+/* Telefon: tytuł i ikona wylogowania w jednej linii, ikona przy prawej krawędzi */
+@media (max-width: 760px) {
+  .bar { flex-wrap: nowrap; }
+  .bar h1 { font-size: 1.25rem; min-width: 0; }
+  .who .muted { display: none; }
+}
