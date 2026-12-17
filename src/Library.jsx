@@ -22,7 +22,7 @@ for (const [from, to, type, zone] of RANGES) {
   EXPECTED[key] = (EXPECTED[key] || 0) + (to - from + 1)
 }
 
-export default function Library({ session, onAdd }) {
+export default function Library({ session, onAdd, onBackup }) {
   const [cards, setCards] = useState(null)
   const [dbError, setDbError] = useState('')
   const [thumbs, setThumbs] = useState({})
@@ -140,6 +140,7 @@ export default function Library({ session, onAdd }) {
         <h1>The Call of Primeval</h1>
         <div className="who">
           <button onClick={onAdd}>Dodaj karty</button>
+          <button className="ghost" onClick={onBackup}>Kopia zapasowa</button>
           <span className="muted">{session.user.email}</span>
           <button className="ghost" onClick={() => supabase.auth.signOut()}>Wyloguj</button>
         </div>
