@@ -24,6 +24,17 @@ for (const [from, to, type, zone] of RANGES) {
   EXPECTED[key] = (EXPECTED[key] || 0) + (to - from + 1)
 }
 
+function ProgressRow({ label, have, total, color }) {
+  return (
+    <div className="prow">
+      <div className="prow-top"><span>{label}</span><span>{have} / {total}</span></div>
+      <div className="pbar" aria-hidden="true">
+        <div style={{ width: `${total ? (have / total) * 100 : 0}%`, background: color }} />
+      </div>
+    </div>
+  )
+}
+
 export default function Library({ session, onAdd, onBackup }) {
   const [cards, setCards] = useState(null)
   const [dbError, setDbError] = useState('')
@@ -34,6 +45,7 @@ export default function Library({ session, onAdd, onBackup }) {
   const [onlyMissing, setOnlyMissing] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [stale, setStale] = useState(false)
+  const [progressOpen, setProgressOpen] = useState(false)
   const online = useOnline()
   const installer = useInstall()
   const [openId, setOpenId] = useState(null)
@@ -68,6 +80,13 @@ export default function Library({ session, onAdd, onBackup }) {
     })
     return () => { settled = true; clearTimeout(timer) }
   }, [reloadKey])
+
+  useEffect(() => {
+    if (!progressOpen) return
+    const onKey = e => { if (e.key === 'Escape') setProgressOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [progressOpen])
 
   // Po powrocie sieci pobierz aktualne dane
   useEffect(() => { if (online && stale) setReloadKey(k => k + 1) }, [online])
@@ -191,27 +210,45 @@ export default function Library({ session, onAdd, onBackup }) {
             </section>
           )}
 
-          <section className="panel">
-            <h2>Postęp: {have} / {TOTAL_CARDS}</h2>
-            <div className="progress" aria-hidden="true">
-              <div style={{ width: `${(have / TOTAL_CARDS) * 100}%` }} />
+          <button className="progtab" onClick={() => setProgressOpen(true)}
+            aria-expanded={progressOpen} aria-controls="progress-drawer">
+            <span>Postęp</span><b>{have} / {TOTAL_CARDS}</b>
+          </button>
+          {progressOpen && <div className="scrim" onClick={() => setProgressOpen(false)} />}
+          <aside id="progress-drawer" className={'drawer' + (progressOpen ? ' open' : '')}
+            aria-label="Postęp wgrywania kart">
+            <div className="drawer-head">
+              <h2>Postęp</h2>
+              <button className="ghost" onClick={() => setProgressOpen(false)}>Zamknij</button>
             </div>
-            <div className="counters">
+            <div className="drawer-total">
+              <strong>{have} / {TOTAL_CARDS}</strong>
+              <div className="pbar big" aria-hidden="true">
+                <div style={{ width: `${(have / TOTAL_CARDS) * 100}%`, background: 'var(--accent)' }} />
+              </div>
+            </div>
+            <div className="drawer-body">
+              <div className="pgroup" style={{ '--c': colorOf('character') }}>
+                <ProgressRow label="Postacie" have={counts['character|'] || 0}
+                  total={EXPECTED['character|']} color={colorOf('character')} />
+              </div>
               {Object.entries(ZONES).map(([k, z]) => (
-                <div key={k} className="counter" style={{ '--c': z.color }}>
-                  <b>{z.letter} {z.label}</b>
-                  <span>itemy {counts[`item|${k}`] || 0}/{EXPECTED[`item|${k}`]}</span>
-                  <span>moby {counts[`mob|${k}`] || 0}/{EXPECTED[`mob|${k}`]}</span>
+                <div key={k} className="pgroup" style={{ '--c': z.color }}>
+                  <h3>{z.letter} Strefa {z.label}</h3>
+                  <ProgressRow label="Itemy" have={counts[`item|${k}`] || 0}
+                    total={EXPECTED[`item|${k}`]} color={z.color} />
+                  <ProgressRow label="Moby" have={counts[`mob|${k}`] || 0}
+                    total={EXPECTED[`mob|${k}`]} color={z.color} />
                 </div>
               ))}
-              {['boss', 'ultimate', 'character'].map(t => (
-                <div key={t} className="counter" style={{ '--c': colorOf(t) }}>
-                  <b>{TYPE_LETTER[t]} {TYPES[t].label}</b>
-                  <span>{counts[`${t}|`] || 0}/{EXPECTED[`${t}|`]}</span>
+              {['boss', 'ultimate'].map(t => (
+                <div key={t} className="pgroup" style={{ '--c': colorOf(t) }}>
+                  <ProgressRow label={t === 'boss' ? 'Bossy' : 'Karty ultimate'}
+                    have={counts[`${t}|`] || 0} total={EXPECTED[`${t}|`]} color={colorOf(t)} />
                 </div>
               ))}
             </div>
-          </section>
+          </aside>
 
           <section className="filters">
             <input type="search" placeholder="Numer lub nazwa karty" value={query}
