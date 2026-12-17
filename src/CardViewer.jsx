@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { ZONES, TYPES, TOTAL_CARDS, specForNumber } from './cardSpec'
 import { pad, storeImages } from './images'
+import { getImageUrl } from './offline'
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
@@ -218,7 +219,7 @@ function Panel({ card, existingIds, onChanged }) {
   )
 }
 
-export default function CardViewer({ list, openId, thumbs, existingIds, onNavigate, onClose, onChanged }) {
+export default function CardViewer({ list, openId, thumbs, online, existingIds, onNavigate, onClose, onChanged }) {
   const idx = list.findIndex(s => s.id === openId)
   const slot = list[idx]
   const card = slot?.card
@@ -234,8 +235,8 @@ export default function CardViewer({ list, openId, thumbs, existingIds, onNaviga
     setFull(null)
     if (!card?.image_path) return
     let cancelled = false
-    supabase.storage.from('cards').createSignedUrl(card.image_path, 3600)
-      .then(({ data }) => { if (!cancelled && data) setFull(data.signedUrl) })
+    getImageUrl(card.image_path, card.updated_at)
+      .then(u => { if (!cancelled && u) setFull(u) })
     return () => { cancelled = true }
   }, [card?.image_path, card?.updated_at])
 
@@ -262,11 +263,24 @@ export default function CardViewer({ list, openId, thumbs, existingIds, onNaviga
       </div>
       <aside className="vside">
         <button className="ghost close" onClick={onClose}>Zamknij</button>
+        {!online ? (
+          <div className="vpanel">
+            <div className="vhead">
+              <h2>#{pad(card.id)}</h2>
+              <p className="muted">
+                {TYPES[card.card_type]?.label}{card.zone ? `, strefa ${ZONES[card.zone].label}` : ''}
+              </p>
+            </div>
+            {card.name && <p>{card.name}</p>}
+            <p className="notice">Tryb offline: edycja jest niedostępna bez internetu.</p>
+          </div>
+        ) : (
         <Panel key={card.id + String(card.updated_at)} card={card} existingIds={existingIds}
           onChanged={next2 => {
             if (next2 === 'deleted') onChanged((next || prev)?.id ?? null)
             else onChanged(next2)
           }} />
+        )}
       </aside>
     </div>
   )

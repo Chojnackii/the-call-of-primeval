@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { zip } from 'fflate'
 import { supabase } from './supabase'
 import { pad } from './images'
+import { useOnline, downloadAll, cachedCount } from './offline'
 
 const safe = s => (s || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim()
 
@@ -16,7 +17,61 @@ async function download(path) {
 const zipAsync = files => new Promise((resolve, reject) =>
   zip(files, { level: 0 }, (err, out) => (err ? reject(err) : resolve(out))))
 
+function OfflinePanel() {
+  const online = useOnline()
+  const [status, setStatus] = useState(null)
+  const [progress, setProgress] = useState(null)
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+
+  async function refresh() {
+    const { data } = await supabase.from('cards').select('*')
+    if (data) setStatus(await cachedCount(data))
+  }
+  useEffect(() => { if (navigator.onLine) refresh().catch(() => {}) }, [])
+
+  async function run() {
+    setError(''); setMsg(''); setProgress({ done: 0, total: 1 })
+    try {
+      const { data, error: e } = await supabase.from('cards').select('*')
+      if (e) throw new Error('Baza: ' + e.message)
+      const r = await downloadAll(data, (done, total) => setProgress({ done, total }))
+      setMsg(r.failed
+        ? `Zapisano część kart, ${r.failed} plików się nie pobrało. Uruchom ponownie.`
+        : 'Gotowe. Wszystkie karty są na tym urządzeniu i otworzą się bez internetu.')
+      setStatus(await cachedCount(data))
+    } catch (err) { setError(err.message) }
+    setProgress(null)
+  }
+
+  return (
+    <section className="panel">
+      <h2>Użycie offline na tym urządzeniu</h2>
+      <p className="muted">
+        Zapisuje wszystkie karty w pamięci tego telefonu lub komputera, żeby dało się je przeglądać bez internetu
+        (tylko podgląd, bez edycji). Zrób to osobno na każdym urządzeniu. Po zmianie kart w bazie uruchom ponownie.
+      </p>
+      {status && <p>Na urządzeniu: {status.have} z {status.total} plików.</p>}
+      <div className="actions">
+        <button onClick={run} disabled={!online || !!progress}>
+          {progress ? 'Pobieram…' : 'Pobierz wszystko na to urządzenie'}
+        </button>
+      </div>
+      {!online && <p className="notice">Potrzebne jest połączenie z internetem.</p>}
+      {progress && (
+        <div role="status">
+          {progress.done} z {progress.total}
+          <div className="progress"><div style={{ width: `${(progress.done / progress.total) * 100}%` }} /></div>
+        </div>
+      )}
+      {msg && <p role="status">{msg}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+  )
+}
+
 export default function Backup({ onBack }) {
+  const online = useOnline()
   const [source, setSource] = useState('original')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(null)
@@ -82,7 +137,7 @@ export default function Backup({ onBack }) {
   return (
     <main className="shell">
       <header className="bar">
-        <h1>Kopia zapasowa</h1>
+        <h1>Kopia i offline</h1>
         <button className="ghost" onClick={onBack} disabled={busy}>Wróć do biblioteki</button>
       </header>
 
@@ -103,7 +158,7 @@ export default function Backup({ onBack }) {
           Wersje pełne WebP (do 1600 px, znacznie mniejszy plik)
         </label>
         <div className="actions" style={{ marginTop: '1rem' }}>
-          <button onClick={run} disabled={busy}>{busy ? 'Pracuję…' : 'Pobierz kopię'}</button>
+          <button onClick={run} disabled={busy || !online}>{busy ? 'Pracuję…' : 'Pobierz kopię'}</button>
         </div>
 
         {progress && (
@@ -122,6 +177,8 @@ export default function Backup({ onBack }) {
           </div>
         )}
       </section>
+
+      <OfflinePanel />
     </main>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import CardViewer from './CardViewer.jsx'
+import { useOnline, resolveImages, readCardsCache, writeCardsCache } from './offline'
 import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber } from './cardSpec'
 
 const pad = n => String(n).padStart(3, '0')
@@ -31,33 +32,52 @@ export default function Library({ session, onAdd, onBackup }) {
   const [type, setType] = useState('all')
   const [onlyMissing, setOnlyMissing] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const [stale, setStale] = useState(false)
+  const online = useOnline()
   const [openId, setOpenId] = useState(null)
 
+  // Karty: z bazy, a bez sieci (lub przy błędzie sieci) z kopii zapisanej na urządzeniu
   useEffect(() => {
-    let cancelled = false
+    let settled = false
+    const fromDevice = () => {
+      const c = readCardsCache()
+      if (!c) return false
+      setCards(c); setStale(true); setDbError('')
+      return true
+    }
+    if (!navigator.onLine) {
+      if (!fromDevice()) setDbError('Brak internetu, a na tym urządzeniu nie ma zapisanych kart. Połącz się z siecią.')
+      return
+    }
     const timer = setTimeout(() => {
-      if (!cancelled) setDbError('Brak odpowiedzi z bazy po 10 sekundach.')
+      if (settled) return
+      settled = true
+      if (!fromDevice()) setDbError('Brak odpowiedzi z bazy po 10 sekundach.')
     }, 10000)
-    supabase.from('cards').select('*')
-      .then(({ data, error }) => {
-        clearTimeout(timer)
-        if (cancelled) return
-        if (error) setDbError(error.message)
-        else { setDbError(''); setCards(data) }
-      })
-    return () => { cancelled = true; clearTimeout(timer) }
+    supabase.from('cards').select('*').then(({ data, error }) => {
+      clearTimeout(timer)
+      if (settled) return
+      settled = true
+      if (error) { if (!fromDevice()) setDbError(error.message) }
+      else { setDbError(''); setStale(false); setCards(data); writeCardsCache(data) }
+    }).catch(() => {
+      clearTimeout(timer)
+      if (!settled) { settled = true; if (!fromDevice()) setDbError('Nie udało się połączyć z bazą.') }
+    })
+    return () => { settled = true; clearTimeout(timer) }
   }, [reloadKey])
 
-  // Prywatne miniatury: tymczasowe linki
+  // Po powrocie sieci pobierz aktualne dane
+  useEffect(() => { if (online && stale) setReloadKey(k => k + 1) }, [online])
+
+
+  // Miniatury: z pamięci urządzenia, brakujące dociągane z sieci
   useEffect(() => {
     if (!cards) return
-    const paths = cards.map(c => c.thumb_path).filter(Boolean)
-    if (!paths.length) return
-    supabase.storage.from('cards').createSignedUrls(paths, 3600).then(({ data }) => {
-      const map = {}
-      data?.forEach(d => { if (d.signedUrl) map[d.path] = d.signedUrl })
-      setThumbs(map)
-    })
+    let cancelled = false
+    const items = cards.filter(c => c.thumb_path).map(c => ({ path: c.thumb_path, version: c.updated_at }))
+    resolveImages(items, (path, url) => { if (!cancelled) setThumbs(t => ({ ...t, [path]: url })) })
+    return () => { cancelled = true }
   }, [cards])
 
   // 102 miejsca: każdy numer ma rozpiskę, a karta tylko jeśli już wgrana
@@ -139,14 +159,19 @@ export default function Library({ session, onAdd, onBackup }) {
       <header className="bar">
         <h1>The Call of Primeval</h1>
         <div className="who">
-          <button onClick={onAdd}>Dodaj karty</button>
-          <button className="ghost" onClick={onBackup}>Kopia zapasowa</button>
+          <button onClick={onAdd} disabled={!online}>Dodaj karty</button>
+          <button className="ghost" onClick={onBackup}>Kopia i offline</button>
           <span className="muted">{session.user.email}</span>
           <button className="ghost" onClick={() => supabase.auth.signOut()}>Wyloguj</button>
         </div>
       </header>
 
-      {dbError && <p className="error">Błąd bazy: {dbError}</p>}
+      {(!online || stale) && cards && (
+        <p className="notice" role="status">
+          Tryb offline: widzisz karty zapisane na tym urządzeniu. Dodawanie i edycja wrócą po połączeniu z internetem.
+        </p>
+      )}
+      {dbError && <p className="error">{dbError}</p>}
       {!cards && !dbError && <p className="muted">Wczytywanie kart…</p>}
 
       {cards && (
@@ -237,7 +262,7 @@ export default function Library({ session, onAdd, onBackup }) {
         const list = withCards.some(x => x.id === openId)
           ? withCards : slots.filter(x => x.id === openId && x.card)
         return (
-          <CardViewer list={list} openId={openId} thumbs={thumbs}
+          <CardViewer list={list} openId={openId} thumbs={thumbs} online={online}
             existingIds={new Set(slots.filter(x => x.card).map(x => x.id))}
             onNavigate={setOpenId} onClose={() => setOpenId(null)}
             onChanged={next => { setReloadKey(k => k + 1); setOpenId(next) }} />

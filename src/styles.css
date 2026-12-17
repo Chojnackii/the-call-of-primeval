@@ -157,3 +157,6 @@ button.ghost.danger { background: transparent; color: var(--danger); border-colo
   .viewer { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 55%) minmax(0, 45%); }
   .vside { border-left: 0; border-top: 1px solid var(--line); }
 }
+
+.notice { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid #D4A017;
+  border-radius: 4px; padding: .6rem .9rem; margin: 0 0 1rem; font-size: .9rem; }

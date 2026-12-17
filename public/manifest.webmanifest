@@ -1,0 +1,15 @@
+{
+  "name": "The Call of Primeval",
+  "short_name": "Primeval",
+  "description": "Baza kart do gry planszowej The Call of Primeval",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#16140f",
+  "theme_color": "#16140f",
+  "lang": "pl",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
