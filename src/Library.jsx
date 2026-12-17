@@ -210,10 +210,6 @@ export default function Library({ session, onAdd, onBackup }) {
             </section>
           )}
 
-          <button className="progtab" onClick={() => setProgressOpen(true)}
-            aria-expanded={progressOpen} aria-controls="progress-drawer">
-            <span>Postęp</span><b>{have} / {TOTAL_CARDS}</b>
-          </button>
           {progressOpen && <div className="scrim" onClick={() => setProgressOpen(false)} />}
           <aside id="progress-drawer" className={'drawer' + (progressOpen ? ' open' : '')}
             aria-label="Postęp wgrywania kart">
@@ -296,6 +292,10 @@ export default function Library({ session, onAdd, onBackup }) {
                   </section>
                 )
               })}
+          <button className="progtab" onClick={() => setProgressOpen(true)}
+            aria-expanded={progressOpen} aria-controls="progress-drawer">
+            <span>Postęp</span><b>{have} / {TOTAL_CARDS}</b>
+          </button>
         </>
       )}
 
