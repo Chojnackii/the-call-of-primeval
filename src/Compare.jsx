@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { getImageUrl } from './offline'
 import { ZONES, TYPES, colorOf, textColorOf } from './cardSpec'
 import { pad } from './images'
 import { StatIcon, STAT_META, showStat } from './StatIcons'
@@ -14,6 +15,16 @@ export default function Compare({ cards, thumbs, onClose }) {
     document.body.style.overflow = 'hidden'
     return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' }
   }, [onClose])
+
+  const [full, setFull] = useState({})
+  useEffect(() => {
+    let alive = true
+    cards.forEach(c => {
+      if (!c.image_path) return
+      getImageUrl(c.image_path, c.updated_at).then(u => { if (alive && u) setFull(f => ({ ...f, [c.id]: u })) })
+    })
+    return () => { alive = false }
+  }, [cards.map(c => c.id + String(c.updated_at)).join()])
 
   const best = Object.fromEntries(STAT_META.map(([k]) => {
     const vals = cards.map(c => num(c[k])).filter(v => v !== null)
@@ -35,7 +46,7 @@ export default function Compare({ cards, thumbs, onClose }) {
                 <b>{c.name || 'Bez nazwy'}</b>
                 {c.subtitle && <small>{c.subtitle}</small>}
               </div>
-              <div className="cmpimg">{thumbs[c.thumb_path] && <img src={thumbs[c.thumb_path]} alt={`Karta ${c.id}`} />}</div>
+              <div className="cmpimg">{(full[c.id] || thumbs[c.thumb_path]) && <img src={full[c.id] || thumbs[c.thumb_path]} alt={`Karta ${c.id}`} />}</div>
               <div className="cmpmeta">#{pad(c.id)} · {TYPES[c.card_type]?.label}{c.zone ? `, ${ZONES[c.zone].letter}` : ''}</div>
               {STAT_META.map(([k, l, col]) => {
                 const v = num(c[k])
