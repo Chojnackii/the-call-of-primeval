@@ -153,11 +153,14 @@ export default function Library({ session, onAdd, onBackup }) {
 
   const renderTile = s => (
     <li key={s.id} className={'tile' + (s.card ? ' open' : ' missing')}
-      style={{ '--c': colorOf(s.type, s.zone), '--t': textColorOf(s.type, s.zone) }}
+      style={{ '--c': colorOf(s.type, s.zone, s.card?.accent), '--t': textColorOf(s.type, s.zone, s.card?.accent) }}
       {...(s.card ? { tabIndex: 0, role: 'button', 'aria-label': `Otwórz kartę ${s.id}`,
         onClick: () => setOpenId(s.id),
         onKeyDown: e => { if (e.key === 'Enter') setOpenId(s.id) } } : {})}>
-      <div className="tname" title={s.card?.name || ''}>{s.card?.name || '\u00a0'}</div>
+      <div className="tname" title={[s.card?.name, s.card?.subtitle].filter(Boolean).join(', ')}>
+        <span>{s.card?.name || '\u00a0'}</span>
+        {s.card?.subtitle && <small>{s.card.subtitle}</small>}
+      </div>
       <div className="thumb">
         {s.card && thumbs[s.card.thumb_path]
           ? <img src={thumbs[s.card.thumb_path]} alt={`Karta ${s.id}`} loading="lazy" />

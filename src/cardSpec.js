@@ -34,16 +34,36 @@ export function specForNumber(n) {
   return r ? { type: r[2], zone: r[3] } : null
 }
 
-export function colorOf(type, zone) {
+const HEX = /^#[0-9a-fA-F]{6}$/
+
+export function colorOf(type, zone, accent) {
   if (zone && ZONES[zone]) return ZONES[zone].color
+  if (type === 'character' && accent && HEX.test(accent)) return accent // każda postać ma własny kolor
   if (type === 'boss') return TYPES.boss.color
   if (type === 'ultimate') return TYPES.ultimate.color
   return '#9a9486'
 }
 
-// Kolor tekstu: boss i ultimate mają jaśniejszy odcień, żeby napisy były czytelne na ciemnym tle
-export function textColorOf(type, zone) {
+const lum = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+// Rozjaśnia kolor, aż napis będzie czytelny na ciemnym tle
+function readable(hex, bg = '#211e17', min = 4.5) {
+  const ratio = c => { const [a, b] = [lum(c), lum(bg)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05) }
+  let c = hex
+  for (let t = 0; t <= 1 && ratio(c) < min; t += 0.05) {
+    const mix = i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')
+    c = `#${mix(1)}${mix(3)}${mix(5)}`
+  }
+  return c
+}
+
+// Kolor tekstu: boss, ultimate i postacie mają jaśniejszy odcień, żeby napisy były czytelne na ciemnym tle
+export function textColorOf(type, zone, accent) {
   if (type === 'boss') return '#A78BFA'
   if (type === 'ultimate') return '#F0607A'
-  return colorOf(type, zone)
+  const c = colorOf(type, zone, accent)
+  return type === 'character' ? readable(c) : c
 }

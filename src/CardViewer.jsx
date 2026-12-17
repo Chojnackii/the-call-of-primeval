@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { ZONES, TYPES, TOTAL_CARDS, specForNumber, colorOf, textColorOf } from './cardSpec'
 import { pad, storeImages } from './images'
 import { getImageUrl } from './offline'
+import { dominantFrameColor } from './accent'
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
@@ -81,7 +82,7 @@ function Stage({ src, placeholder, resetKey }) {
 function CardHead({ card }) {
   const t = TYPES[card.card_type]?.label
   return (
-    <div className="vhead" style={{ '--c': colorOf(card.card_type, card.zone), '--t': textColorOf(card.card_type, card.zone) }}>
+    <div className="vhead" style={{ '--c': colorOf(card.card_type, card.zone, card.accent), '--t': textColorOf(card.card_type, card.zone, card.accent) }}>
       <h2 className="vname">#{pad(card.id)}</h2>
       <div className="vtags">
         <span className="vchip">{t}{card.zone ? `, strefa ${ZONES[card.zone].label}` : ''}</span>
@@ -95,13 +96,15 @@ function Panel({ card, existingIds, onChanged }) {
   const [name, setName] = useState(card.name || '')
   const [rules, setRules] = useState(card.rules_text || '')
   const [notes, setNotes] = useState(card.notes || '')
+  const [subtitle, setSubtitle] = useState(card.subtitle || '')
+  const [accent, setAccent] = useState(card.accent || '')
   const [newNum, setNewNum] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmDel, setConfirmDel] = useState(false)
   const fileInput = useRef()
 
-  const dirty = name !== (card.name || '') || rules !== (card.rules_text || '') || notes !== (card.notes || '')
+  const dirty = subtitle !== (card.subtitle || '') || accent !== (card.accent || '') || name !== (card.name || '') || rules !== (card.rules_text || '') || notes !== (card.notes || '')
   const n = Number(newNum)
   const numOk = /^\d+$/.test(newNum) && n >= 1 && n <= TOTAL_CARDS && n !== card.id && !existingIds.has(n)
   const numHint = !newNum ? '' : !/^\d+$/.test(newNum) || n < 1 || n > TOTAL_CARDS
@@ -115,9 +118,25 @@ function Panel({ card, existingIds, onChanged }) {
     setBusy(false)
   }
 
+  const suggestAccent = () => run(async () => {
+    const url = await getImageUrl(card.thumb_path, card.updated_at)
+    if (!url) throw new Error('Obraz karty jest teraz niedostępny.')
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = 100; c.height = 140
+    const ctx = c.getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(img, 0, 0, 100, 140)
+    const found = dominantFrameColor(ctx.getImageData(0, 0, 100, 140).data, 100, 140)
+    if (!found) throw new Error('Nie udało się wybrać koloru z ramki. Wybierz go ręcznie.')
+    setAccent(found)
+  })
+
   const saveText = () => run(async () => {
     const { error } = await supabase.from('cards').update({
       name: name.trim() || null, rules_text: rules.trim() || null, notes: notes.trim() || null,
+      ...(card.card_type === 'character' ? { subtitle: subtitle.trim() || null, accent: accent || null } : {}),
     }).eq('id', card.id)
     if (error) throw new Error(error.message)
     onChanged(card.id)
@@ -176,6 +195,22 @@ function Panel({ card, existingIds, onChanged }) {
       <label>Nazwa
         <input value={name} onChange={e => setName(e.target.value)} disabled={busy} />
       </label>
+      {card.card_type === 'character' && (
+        <>
+          <label>Tytuł postaci
+            <input value={subtitle} onChange={e => setSubtitle(e.target.value)} disabled={busy}
+              placeholder="np. Wysłannik Piekieł" />
+          </label>
+          <div className="colorrow">
+            <label>Kolor postaci
+              <input type="color" value={accent || '#9a9486'} disabled={busy}
+                onChange={e => setAccent(e.target.value)} />
+            </label>
+            <button className="ghost" disabled={busy} onClick={suggestAccent}>Podpowiedz z obrazu</button>
+            {accent && <button className="ghost" disabled={busy} onClick={() => setAccent('')}>Wyczyść</button>}
+          </div>
+        </>
+      )}
       <details>
         <summary>Zasady i notatki</summary>
         <label>Tekst zasad
@@ -271,7 +306,10 @@ export default function CardViewer({ list, openId, thumbs, online, existingIds, 
         <button className="nav left" disabled={!prev} onClick={() => onNavigate(prev.id)} aria-label="Poprzednia karta">‹</button>
         <button className="nav right" disabled={!next} onClick={() => onNavigate(next.id)} aria-label="Następna karta">›</button>
         <span className="counter-pill">{idx + 1} / {list.length}</span>
-        <div className="vtitle" title={card.name || ''}><span>{card.name || 'Karta bez nazwy'}</span></div>
+        <div className={'vtitle' + (card.subtitle ? ' has-sub' : '')} title={card.name || ''}>
+          <span>{card.name || 'Karta bez nazwy'}</span>
+          {card.subtitle && <small>{card.subtitle}</small>}
+        </div>
         <button className="vclose" onClick={onClose} aria-label="Zamknij">✕</button>
         <button className="vmore" aria-label="Pokaż opcje karty"
           onClick={() => sideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>⌄</button>
