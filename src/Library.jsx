@@ -3,6 +3,7 @@ import { StatIcon, STAT_META, showStat } from './StatIcons'
 import { supabase } from './supabase'
 import CardViewer from './CardViewer.jsx'
 import Compare from './Compare.jsx'
+import Totals from './Totals.jsx'
 import { useInstall } from './install'
 import { useOnline, resolveImages, readCardsCache, writeCardsCache } from './offline'
 import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber, colorOf, textColorOf } from './cardSpec'
@@ -45,10 +46,12 @@ export default function Library({ session, onAdd, onBackup }) {
   const online = useOnline()
   const installer = useInstall()
   const [openId, setOpenId] = useState(null)
-  const [cmpMode, setCmpMode] = useState(false)
+  const [cmpMode, setCmpMode] = useState(null)   // null | 'compare' | 'sum'
   const [picked, setPicked] = useState([])
   const [showCmp, setShowCmp] = useState(false)
-  const togglePick = id => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : p.length >= 3 ? p : [...p, id])
+  const stopPicking = () => { setCmpMode(null); setPicked([]); setShowCmp(false) }
+  const startPicking = m => { setPicked([]); setCmpMode(c => (c === m ? null : m)) }
+  const togglePick = id => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : cmpMode === 'compare' && p.length >= 2 ? p : [...p, id])
 
   // Karty: z bazy, a bez sieci (lub przy błędzie sieci) z kopii zapisanej na urządzeniu
   useEffect(() => {
@@ -283,10 +286,12 @@ export default function Library({ session, onAdd, onBackup }) {
                   onChange={e => setOnlyMissing(e.target.checked)} />
                 Tylko brakujące
               </label>
-              <button className={'chip' + (cmpMode ? ' on' : '')}
-                onClick={() => { setCmpMode(m => !m); setPicked([]) }}>
-                Porównaj karty
-              </button>
+              <div className="chiprow">
+                <button className={'chip' + (cmpMode === 'compare' ? ' on' : '')}
+                  onClick={() => startPicking('compare')}>Porównaj 2 karty</button>
+                <button className={'chip' + (cmpMode === 'sum' ? ' on' : '')}
+                  onClick={() => startPicking('sum')}>Policz statystyki</button>
+              </div>
             </div>
           </section>
 
@@ -370,14 +375,27 @@ export default function Library({ session, onAdd, onBackup }) {
 
         {cmpMode && (
           <div className="cmpfloat" role="status">
-            <span>Wybrano {picked.length} z 3{picked.length < 2 ? ' (wybierz min. 2)' : ''}</span>
-            <button disabled={picked.length < 2} onClick={() => setShowCmp(true)}>Porównaj</button>
-            <button className="ghost" onClick={() => { setCmpMode(false); setPicked([]) }}>Anuluj</button>
+            <span>
+              {cmpMode === 'compare'
+                ? `Wybrano ${picked.length} z 2${picked.length < 2 ? ' (wybierz 2 karty)' : ''}`
+                : `Wybrano ${picked.length} ${picked.length === 1 ? 'kartę' : 'kart'}`}
+            </span>
+            {cmpMode === 'sum' && (
+              <button className="ghost" onClick={() => setPicked(visible.filter(x => x.card).map(x => x.id))}>Zaznacz widoczne</button>
+            )}
+            <button disabled={cmpMode === 'compare' ? picked.length !== 2 : picked.length < 1}
+              onClick={() => setShowCmp(true)}>{cmpMode === 'compare' ? 'Porównaj' : 'Policz'}</button>
+            <button className="ghost" onClick={stopPicking}>Anuluj</button>
           </div>
         )}
-        {showCmp && (
+        {showCmp && cmpMode === 'compare' && (
           <Compare cards={picked.map(id => cards.find(c => c.id === id)).filter(Boolean)}
             thumbs={thumbs} onClose={() => setShowCmp(false)} />
+        )}
+        {showCmp && cmpMode === 'sum' && (
+          <Totals cards={picked.map(id => cards.find(c => c.id === id)).filter(Boolean)}
+            thumbs={thumbs} onRemove={id => setPicked(p => p.filter(x => x !== id))}
+            onClose={() => setShowCmp(false)} />
         )}
       {openId != null && (() => {
         const withCards = visible.filter(x => x.card)
