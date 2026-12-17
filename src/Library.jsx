@@ -305,7 +305,7 @@ export default function Library({ session, onAdd, onBackup }) {
           </aside>
           <button className="progtab" onClick={() => setProgressOpen(true)}
             aria-expanded={progressOpen} aria-controls="progress-drawer">
-            <span>Menu</span>{cards && <b>{have} / {TOTAL_CARDS}</b>}
+            <span>Menu</span>
           </button>
 
       {openId != null && (() => {
