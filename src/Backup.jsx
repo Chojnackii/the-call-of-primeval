@@ -58,7 +58,7 @@ function StatsCsvPanel() {
   const [rows, setRows] = useState(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
-  const val = t => { const x = (t || '').trim(); return x === '' || x === '-' ? null : /^\d{1,3}$/.test(x) ? Number(x) : undefined }
+  const val = t => { const x = (t || '').trim(); return x === '' || x === '-' ? null : x.length <= 12 ? x : undefined }
 
   async function exportCsv() {
     const { data, error } = await supabase.from('cards').select('id,name,atk,hp,agi').order('id')

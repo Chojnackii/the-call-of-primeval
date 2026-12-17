@@ -81,8 +81,8 @@ function Stage({ src, placeholder, resetKey }) {
 
 const STATS = [['atk', '⚔', 'Atak'], ['hp', '♥', 'Życie'], ['agi', '👢', 'Zwinność']]
 const showStat = v => (v === null || v === undefined ? '–' : String(v))
-const parseStat = t => { const x = t.trim(); return x === '' || x === '-' || x === '–' ? null : Number(x) }
-const statOk = t => /^\s*(\d{1,3}|-|–)?\s*$/.test(t)
+const parseStat = t => { const x = t.trim(); return x === '' || x === '-' || x === '–' ? null : x }
+const statOk = t => t.trim().length <= 12
 
 function CardHead({ card }) {
   const t = TYPES[card.card_type]?.label
@@ -228,10 +228,10 @@ function Panel({ card, existingIds, onChanged }) {
         </>
       )}
       <fieldset className="statedit">
-        <legend>Statystyki (liczba albo „-” gdy brak)</legend>
+        <legend>Statystyki (np. 5, +1, X, X×2 albo „-” gdy brak)</legend>
         {STATS.map(([k, ic, l]) => (
           <label key={k}>{ic} {l}
-            <input inputMode="numeric" value={st[k]} disabled={busy} placeholder="-"
+            <input value={st[k]} disabled={busy} placeholder="-"
               aria-invalid={!statOk(st[k])} onChange={e => setSt({ ...st, [k]: e.target.value })} />
           </label>
         ))}
