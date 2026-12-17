@@ -1,19 +1,14 @@
-// Service worker: powłoka aplikacji offline. Obrazy kart trzyma offline.js (Cache API).
-// v2: zapamiętuje tylko poprawne pliki (nigdy strony HTML w miejscu CSS/JS).
-const CACHE = 'primeval-shell-v2'
+// Service worker v3: sieć ma pierwszeństwo, pamięć służy tylko jako zapas przy braku internetu.
+// Dzięki temu uszkodzony wpis w pamięci nigdy nie zastąpi działającej strony.
+const CACHE = 'primeval-shell-v3'
 
-// Odpowiedź nadaje się do zapisania, jeśli nie jest stroną HTML podstawioną za plik
-const good = res => res && res.ok && !(res.headers.get('content-type') || '').includes('text/html')
+// Poprawna odpowiedź: nie strona HTML podstawiona za plik CSS/JS/obraz
+const good = (res, isPage) => res && res.ok &&
+  (isPage || !(res.headers.get('content-type') || '').includes('text/html'))
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
-    const put = async url => {
-      try {
-        const res = await fetch(url, { cache: 'reload' })
-        if (good(res)) await cache.put(url, res)
-      } catch (e) { /* uzupełni się przy kolejnych odwiedzinach */ }
-    }
     try {
       const res = await fetch('/', { cache: 'reload' })
       const html = await res.text()
@@ -26,7 +21,9 @@ self.addEventListener('install', event => {
         for (const m of (await r.text()).matchAll(/url\((\/assets\/[^)]+)\)/g))
           if (/spectral-latin(-ext)?-/.test(m[1])) urls.add(m[1])
       }
-      await Promise.all([...urls].map(put))
+      await Promise.all([...urls].map(async u => {
+        try { const r = await fetch(u, { cache: 'reload' }); if (good(r)) await cache.put(u, r) } catch (e) {}
+      }))
     } catch (e) { /* offline przy instalacji */ }
     self.skipWaiting()
   })())
@@ -35,35 +32,27 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const k of await caches.keys())
-      if (k.startsWith('primeval-shell-') && k !== CACHE) await caches.delete(k) // m.in. uszkodzone wpisy z v1
+      if (k.startsWith('primeval-shell-') && k !== CACHE) await caches.delete(k)
     await self.clients.claim()
   })())
 })
 
-async function networkFirstPage(req) {
+async function networkFirst(req, isPage) {
   const cache = await caches.open(CACHE)
+  const key = isPage ? '/' : req
   try {
     const res = await fetch(req)
-    if (res.ok) { cache.put('/', res.clone()); return res }
-  } catch (e) { /* brak sieci */ }
-  return (await cache.match('/')) || new Response('Brak połączenia i brak zapisanej aplikacji.',
-    { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
-}
-
-async function cacheFirst(req) {
-  const cache = await caches.open(CACHE)
-  const hit = await cache.match(req)
-  if (hit && good(hit)) return hit
-  const res = await fetch(req)
-  if (good(res)) cache.put(req, res.clone())
-  return res
-}
-
-async function staleWhileRevalidate(req) {
-  const cache = await caches.open(CACHE)
-  const hit = await cache.match(req)
-  const net = fetch(req).then(res => { if (good(res)) cache.put(req, res.clone()); return res }).catch(() => null)
-  return (hit && good(hit) ? hit : null) || (await net) || new Response('', { status: 504 })
+    if (good(res, isPage)) { cache.put(key, res.clone()); return res }
+    // Serwer oddał coś niepoprawnego: spróbuj zapasu, a jeśli go nie ma, oddaj odpowiedź serwera
+    const hit = await cache.match(key)
+    return hit && good(hit, isPage) ? hit : res
+  } catch (e) {
+    const hit = await cache.match(key)
+    if (hit && good(hit, isPage)) return hit
+    return isPage
+      ? new Response('Brak połączenia i brak zapisanej aplikacji.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+      : new Response('', { status: 504 })
+  }
 }
 
 self.addEventListener('fetch', event => {
@@ -71,7 +60,5 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== location.origin) return // Supabase i reszta: bez ingerencji
-  if (req.mode === 'navigate') return event.respondWith(networkFirstPage(req))
-  if (url.pathname.startsWith('/assets/')) return event.respondWith(cacheFirst(req))
-  event.respondWith(staleWhileRevalidate(req))
+  event.respondWith(networkFirst(req, req.mode === 'navigate'))
 })
