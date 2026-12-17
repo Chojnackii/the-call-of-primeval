@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import CardViewer from './CardViewer.jsx'
+import { useInstall } from './install'
 import { useOnline, resolveImages, readCardsCache, writeCardsCache } from './offline'
 import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber } from './cardSpec'
 
@@ -34,6 +35,7 @@ export default function Library({ session, onAdd, onBackup }) {
   const [reloadKey, setReloadKey] = useState(0)
   const [stale, setStale] = useState(false)
   const online = useOnline()
+  const installer = useInstall()
   const [openId, setOpenId] = useState(null)
 
   // Karty: z bazy, a bez sieci (lub przy błędzie sieci) z kopii zapisanej na urządzeniu
@@ -161,6 +163,9 @@ export default function Library({ session, onAdd, onBackup }) {
         <div className="who">
           <button onClick={onAdd} disabled={!online}>Dodaj karty</button>
           <button className="ghost" onClick={onBackup}>Kopia i offline</button>
+          {installer.state === 'prompt' && (
+            <button className="ghost" onClick={installer.install}>Zainstaluj aplikację</button>
+          )}
           <span className="muted">{session.user.email}</span>
           <button className="ghost" onClick={() => supabase.auth.signOut()}>Wyloguj</button>
         </div>

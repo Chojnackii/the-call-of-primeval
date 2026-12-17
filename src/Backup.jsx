@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { zip } from 'fflate'
 import { supabase } from './supabase'
 import { pad } from './images'
+import { useInstall } from './install'
 import { useOnline, downloadAll, cachedCount } from './offline'
 
 const safe = s => (s || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim()
@@ -16,6 +17,42 @@ async function download(path) {
 
 const zipAsync = files => new Promise((resolve, reject) =>
   zip(files, { level: 0 }, (err, out) => (err ? reject(err) : resolve(out))))
+
+function InstallPanel() {
+  const { state, ios, install } = useInstall()
+  const [note, setNote] = useState('')
+  if (state === 'installed') return (
+    <section className="panel"><h2>Instalacja</h2><p>Aplikacja jest zainstalowana na tym urządzeniu.</p></section>
+  )
+  return (
+    <section className="panel">
+      <h2>Zainstaluj aplikację</h2>
+      <p className="muted">Ikona na ekranie głównym, pełny ekran i start bez wpisywania adresu.</p>
+      {state === 'prompt' ? (
+        <div className="actions">
+          <button onClick={async () => setNote((await install()) === 'accepted' ? 'Zainstalowano.' : 'Instalacja anulowana.')}>
+            Zainstaluj aplikację
+          </button>
+        </div>
+      ) : ios ? (
+        <p>W Safari kliknij przycisk <b>Udostępnij</b> (kwadrat ze strzałką), a potem <b>Do ekranu początkowego</b>.
+          Na iPhonie działa to tylko w Safari.</p>
+      ) : (
+        <>
+          <p>Ta przeglądarka nie pozwala zainstalować aplikacji jednym kliknięciem. Spróbuj tak:</p>
+          <ul className="steps">
+            <li>Otwórz stronę w zwykłej karcie Chrome (nie w incognito i nie w przeglądarce z komunikatora).</li>
+            <li>W menu ⋮ wybierz <b>Zainstaluj aplikację</b> lub <b>Dodaj do ekranu głównego</b>.</li>
+            <li>Na telefonach Xiaomi włącz Chrome uprawnienie <b>Skróty na ekranie głównym</b>
+              (Informacje o aplikacji → Uprawnienia).</li>
+            <li>Jeśli opcji nadal nie ma, zamknij Chrome całkiem, otwórz stronę ponownie i poczekaj kilka sekund.</li>
+          </ul>
+        </>
+      )}
+      {note && <p role="status">{note}</p>}
+    </section>
+  )
+}
 
 function OfflinePanel() {
   const online = useOnline()
@@ -179,6 +216,7 @@ export default function Backup({ onBack }) {
       </section>
 
       <OfflinePanel />
+      <InstallPanel />
     </main>
   )
 }
