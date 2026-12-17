@@ -79,6 +79,11 @@ function Stage({ src, placeholder, resetKey }) {
   )
 }
 
+const STATS = [['atk', '⚔', 'Atak'], ['hp', '♥', 'Życie'], ['agi', '👢', 'Zwinność']]
+const showStat = v => (v === null || v === undefined ? '–' : String(v))
+const parseStat = t => { const x = t.trim(); return x === '' || x === '-' || x === '–' ? null : Number(x) }
+const statOk = t => /^\s*(\d{1,3}|-|–)?\s*$/.test(t)
+
 function CardHead({ card }) {
   const t = TYPES[card.card_type]?.label
   return (
@@ -87,7 +92,13 @@ function CardHead({ card }) {
       <div className="vtags">
         <span className="vchip">{t}{card.zone ? `, strefa ${ZONES[card.zone].label}` : ''}</span>
       </div>
-      {/* Tu w kolejnym etapie pojawią się statystyki karty */}
+      {('atk' in card) && (
+        <div className="vstats" aria-label="Statystyki">
+          {STATS.map(([k, ic, l]) => (
+            <span key={k} title={l}><i aria-hidden="true">{ic}</i> <b>{showStat(card[k])}</b><small>{l}</small></span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -98,13 +109,16 @@ function Panel({ card, existingIds, onChanged }) {
   const [notes, setNotes] = useState(card.notes || '')
   const [subtitle, setSubtitle] = useState(card.subtitle || '')
   const [accent, setAccent] = useState(card.accent || '')
+  const [st, setSt] = useState(() => Object.fromEntries(STATS.map(([k]) => [k, card[k] === null || card[k] === undefined ? '' : String(card[k])])))
   const [newNum, setNewNum] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [confirmDel, setConfirmDel] = useState(false)
   const fileInput = useRef()
 
-  const dirty = subtitle !== (card.subtitle || '') || accent !== (card.accent || '') || name !== (card.name || '') || rules !== (card.rules_text || '') || notes !== (card.notes || '')
+  const statDirty = STATS.some(([k]) => st[k] !== (card[k] === null || card[k] === undefined ? '' : String(card[k])))
+  const statsOk = STATS.every(([k]) => statOk(st[k]))
+  const dirty = statDirty || subtitle !== (card.subtitle || '') || accent !== (card.accent || '') || name !== (card.name || '') || rules !== (card.rules_text || '') || notes !== (card.notes || '')
   const n = Number(newNum)
   const numOk = /^\d+$/.test(newNum) && n >= 1 && n <= TOTAL_CARDS && n !== card.id && !existingIds.has(n)
   const numHint = !newNum ? '' : !/^\d+$/.test(newNum) || n < 1 || n > TOTAL_CARDS
@@ -137,6 +151,7 @@ function Panel({ card, existingIds, onChanged }) {
     const { error } = await supabase.from('cards').update({
       name: name.trim() || null, rules_text: rules.trim() || null, notes: notes.trim() || null,
       subtitle: subtitle.trim() || null,
+      ...Object.fromEntries(STATS.map(([k]) => [k, parseStat(st[k])])),
       ...(card.card_type === 'character' ? { accent: accent || null } : {}),
     }).eq('id', card.id)
     if (error) throw new Error(error.message)
@@ -212,6 +227,15 @@ function Panel({ card, existingIds, onChanged }) {
           </div>
         </>
       )}
+      <fieldset className="statedit">
+        <legend>Statystyki (liczba albo „-” gdy brak)</legend>
+        {STATS.map(([k, ic, l]) => (
+          <label key={k}>{ic} {l}
+            <input inputMode="numeric" value={st[k]} disabled={busy} placeholder="-"
+              aria-invalid={!statOk(st[k])} onChange={e => setSt({ ...st, [k]: e.target.value })} />
+          </label>
+        ))}
+      </fieldset>
       <details>
         <summary>Zasady i notatki</summary>
         <label>Tekst zasad
@@ -221,7 +245,7 @@ function Panel({ card, existingIds, onChanged }) {
           <textarea rows="3" value={notes} onChange={e => setNotes(e.target.value)} disabled={busy} />
         </label>
       </details>
-      <button onClick={saveText} disabled={busy || !dirty}>Zapisz zmiany</button>
+      <button onClick={saveText} disabled={busy || !dirty || !statsOk}>Zapisz zmiany</button>
 
       <div className="vsec">
         <label>Zmień numer

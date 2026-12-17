@@ -54,6 +54,61 @@ function InstallPanel() {
   )
 }
 
+function StatsCsvPanel() {
+  const [rows, setRows] = useState(null)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const val = t => { const x = (t || '').trim(); return x === '' || x === '-' ? null : /^\d{1,3}$/.test(x) ? Number(x) : undefined }
+
+  async function exportCsv() {
+    const { data, error } = await supabase.from('cards').select('id,name,atk,hp,agi').order('id')
+    if (error) return setMsg(error.message)
+    const csv = 'numer,nazwa,atak,zycie,zwinnosc\n' + data.map(c =>
+      [c.id, '"' + (c.name || '').replace(/"/g, '""') + '"', c.atk ?? '-', c.hp ?? '-', c.agi ?? '-'].join(',')).join('\n')
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }))
+    a.download = 'statystyki-kart.csv'; a.click()
+  }
+  async function pick(file) {
+    setMsg(''); setRows(null)
+    const lines = (await file.text()).replace(/^\ufeff/, '').split(/\r?\n/).filter(Boolean).slice(1)
+    const out = lines.map(l => {
+      const m = l.match(/^\s*(\d+)\s*[,;]\s*(?:"(?:[^"]|"")*"|[^,;]*)\s*[,;]\s*([^,;]*)[,;]\s*([^,;]*)[,;]\s*([^,;]*)/)
+      if (!m) return { bad: l }
+      const [atk, hp, agi] = [val(m[2]), val(m[3]), val(m[4])]
+      return { id: Number(m[1]), atk, hp, agi, bad: [atk, hp, agi].includes(undefined) || m[1] < 1 || m[1] > 102 ? l : null }
+    })
+    setRows(out)
+  }
+  async function save() {
+    setBusy(true); setMsg('')
+    let n = 0
+    for (const r of rows.filter(r => !r.bad)) {
+      const { error } = await supabase.from('cards').update({ atk: r.atk, hp: r.hp, agi: r.agi }).eq('id', r.id)
+      if (error) { setMsg(`#${pad(r.id)}: ${error.message}`); break }
+      n++
+    }
+    setBusy(false); if (n) setMsg(`Zapisano statystyki ${n} kart.`)
+  }
+  const bad = rows?.filter(r => r.bad) || []
+  return (
+    <section className="panel">
+      <h2>Statystyki z pliku CSV</h2>
+      <p className="muted">Kolumny: numer, nazwa, atak, życie, zwinność. Puste pole lub „-” oznacza brak wartości.</p>
+      <div className="row">
+        <button className="ghost" onClick={exportCsv}>Pobierz CSV</button>
+        <label className="ghost filebtn">Wczytaj CSV
+          <input type="file" accept=".csv,text/csv" hidden onChange={e => e.target.files[0] && pick(e.target.files[0])} />
+        </label>
+      </div>
+      {rows && <p>Rozpoznano {rows.length - bad.length} poprawnych wierszy{bad.length ? `, ${bad.length} do poprawy` : ''}.</p>}
+      {bad.length > 0 && <p className="error">Pominięte: {bad.map(b => b.bad).join(' | ')}</p>}
+      {rows && rows.length - bad.length > 0 && <button disabled={busy} onClick={save}>Zapisz statystyki w bazie</button>}
+      {msg && <p role="status">{msg}</p>}
+    </section>
+  )
+}
+
 function OfflinePanel() {
   const online = useOnline()
   const [status, setStatus] = useState(null)
@@ -215,6 +270,7 @@ export default function Backup({ onBack }) {
         )}
       </section>
 
+      <StatsCsvPanel />
       <OfflinePanel />
       <InstallPanel />
     </main>

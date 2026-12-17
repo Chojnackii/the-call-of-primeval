@@ -261,3 +261,12 @@ button.iconbtn { display: inline-grid; place-items: center; width: 2.4rem; heigh
   .tile { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; margin-bottom: .75rem; }
   .tname { min-height: 0; }
 }
+
+.vstats { display: flex; gap: .5rem; flex-wrap: wrap; }
+.vstats span { display: flex; align-items: baseline; gap: .35rem; border: 1px solid var(--line); border-radius: 8px; padding: .3rem .6rem; background: var(--surface); }
+.vstats b { font-size: 1.15rem; } .vstats small { color: #a39d8c; font-size: .72rem; }
+.statedit { border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem .7rem; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .5rem; }
+.statedit legend { font-size: .8rem; color: #a39d8c; padding: 0 .3rem; }
+.statedit input { width: 100%; text-align: center; }
+.statedit input[aria-invalid="true"] { border-color: #e0605a; }
+label.filebtn { cursor: pointer; display: inline-block; }
