@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
-import { ZONES, TYPES, TOTAL_CARDS, specForNumber } from './cardSpec'
+import { ZONES, TYPES, TOTAL_CARDS, specForNumber, colorOf, textColorOf } from './cardSpec'
 import { pad, storeImages } from './images'
 import { getImageUrl } from './offline'
 
@@ -39,7 +39,7 @@ function Stage({ src, placeholder, resetKey }) {
   const dist = () => { const [a, b] = [...ptrs.current.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
 
   return (
-    <div className="stage" ref={el}
+    <div className="stage" ref={el} style={{ touchAction: t.s > 1 ? 'none' : 'pan-y' }}
       onPointerDown={e => {
         ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -73,8 +73,21 @@ function Stage({ src, placeholder, resetKey }) {
       <div className="zoomctl" onPointerDown={e => e.stopPropagation()}>
         <button onClick={() => zoomAt(0, 0, 1.5)} aria-label="Przybliż">+</button>
         <button onClick={() => zoomAt(0, 0, 1 / 1.5)} aria-label="Oddal">−</button>
-        <button onClick={() => setT({ s: 1, x: 0, y: 0 })} aria-label="Resetuj zoom">1:1</button>
       </div>
+    </div>
+  )
+}
+
+function CardHead({ card }) {
+  const t = TYPES[card.card_type]?.label
+  return (
+    <div className="vhead" style={{ '--c': colorOf(card.card_type, card.zone), '--t': textColorOf(card.card_type, card.zone) }}>
+      <h2 className="vname">{card.name || 'Karta bez nazwy'}</h2>
+      <div className="vtags">
+        <b>#{pad(card.id)}</b>
+        <span className="vchip">{t}{card.zone ? `, strefa ${ZONES[card.zone].label}` : ''}</span>
+      </div>
+      {/* Tu w kolejnym etapie pojawią się statystyki karty */}
     </div>
   )
 }
@@ -159,12 +172,7 @@ function Panel({ card, existingIds, onChanged }) {
 
   return (
     <div className="vpanel">
-      <div className="vhead">
-        <h2>#{pad(card.id)}</h2>
-        <p className="muted">
-          {TYPES[card.card_type]?.label}{card.zone ? `, strefa ${ZONES[card.zone].label}` : ''}
-        </p>
-      </div>
+      <CardHead card={card} />
 
       <label>Nazwa
         <input value={name} onChange={e => setName(e.target.value)} disabled={busy} />
@@ -225,6 +233,10 @@ export default function CardViewer({ list, openId, thumbs, online, existingIds, 
   const card = slot?.card
   const prev = list[idx - 1], next = list[idx + 1]
   const [full, setFull] = useState(null)
+  const viewerRef = useRef()
+  const sideRef = useRef()
+
+  useEffect(() => { viewerRef.current?.scrollTo({ top: 0 }) }, [openId])
 
   useEffect(() => {
     document.body.style.overflow = 'hidden'
@@ -254,24 +266,21 @@ export default function CardViewer({ list, openId, thumbs, online, existingIds, 
   if (!card) return null
 
   return (
-    <div className="viewer" role="dialog" aria-modal="true" aria-label={`Karta ${card.id}`}>
+    <div className="viewer" ref={viewerRef} role="dialog" aria-modal="true" aria-label={`Karta ${card.id}`}>
       <div className="vstage">
         <Stage src={full} placeholder={thumbs[card.thumb_path]} resetKey={card.id} />
         <button className="nav left" disabled={!prev} onClick={() => onNavigate(prev.id)} aria-label="Poprzednia karta">‹</button>
         <button className="nav right" disabled={!next} onClick={() => onNavigate(next.id)} aria-label="Następna karta">›</button>
         <span className="counter-pill">{idx + 1} / {list.length}</span>
+        <button className="vclose" onClick={onClose} aria-label="Zamknij">✕</button>
+        <button className="vmore" aria-label="Pokaż opcje karty"
+          onClick={() => sideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>⌄</button>
       </div>
-      <aside className="vside">
+      <aside className="vside" ref={sideRef}>
         <button className="ghost close" onClick={onClose}>Zamknij</button>
         {!online ? (
           <div className="vpanel">
-            <div className="vhead">
-              <h2>#{pad(card.id)}</h2>
-              <p className="muted">
-                {TYPES[card.card_type]?.label}{card.zone ? `, strefa ${ZONES[card.zone].label}` : ''}
-              </p>
-            </div>
-            {card.name && <p>{card.name}</p>}
+            <CardHead card={card} />
             <p className="notice">Tryb offline: edycja jest niedostępna bez internetu.</p>
           </div>
         ) : (

@@ -3,19 +3,13 @@ import { supabase } from './supabase'
 import CardViewer from './CardViewer.jsx'
 import { useInstall } from './install'
 import { useOnline, resolveImages, readCardsCache, writeCardsCache } from './offline'
-import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber } from './cardSpec'
+import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber, colorOf, textColorOf } from './cardSpec'
+import { useBackLayer } from './history'
 
 const pad = n => String(n).padStart(3, '0')
 const ZONE_TYPES = ['item', 'mob']
 const SECTION_LABEL = { item: 'Itemy', mob: 'Moby', boss: 'Bossy', ultimate: 'Karty ultimate', character: 'Postacie' }
 const TYPE_LETTER = { boss: 'B', ultimate: 'U', character: 'P' }
-
-function colorOf(type, zone) {
-  if (zone && ZONES[zone]) return ZONES[zone].color
-  if (type === 'boss') return TYPES.boss.color
-  if (type === 'ultimate') return TYPES.ultimate.color
-  return '#9a9486'
-}
 
 // Oczekiwane liczby kart z rozpiski: { 'alpha|item': 15, ..., 'boss|': 2 }
 const EXPECTED = {}
@@ -88,6 +82,9 @@ export default function Library({ session, onAdd, onBackup }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [progressOpen])
 
+  useBackLayer(progressOpen, () => setProgressOpen(false))
+  useBackLayer(openId != null, () => setOpenId(null))
+
   // Po powrocie sieci pobierz aktualne dane
   useEffect(() => { if (online && stale) setReloadKey(k => k + 1) }, [online])
 
@@ -156,7 +153,7 @@ export default function Library({ session, onAdd, onBackup }) {
 
   const renderTile = s => (
     <li key={s.id} className={'tile' + (s.card ? ' open' : ' missing')}
-      style={{ '--c': colorOf(s.type, s.zone) }}
+      style={{ '--c': colorOf(s.type, s.zone), '--t': textColorOf(s.type, s.zone) }}
       {...(s.card ? { tabIndex: 0, role: 'button', 'aria-label': `Otwórz kartę ${s.id}`,
         onClick: () => setOpenId(s.id),
         onKeyDown: e => { if (e.key === 'Enter') setOpenId(s.id) } } : {})}>
@@ -172,6 +169,7 @@ export default function Library({ session, onAdd, onBackup }) {
           {' '}{TYPES[s.type]?.label}
         </span>
       </div>
+      <div className="tname" title={s.card?.name || ''}>{s.card?.name || '\u00a0'}</div>
     </li>
   )
 
@@ -246,7 +244,7 @@ export default function Library({ session, onAdd, onBackup }) {
                 const newZone = g.zone && g.zone !== sections[i - 1]?.zone
                 const c = colorOf(g.type, g.zone)
                 return (
-                  <section key={g.from} className="group" style={{ '--c': c }}>
+                  <section key={g.from} className="group" style={{ '--c': c, '--t': textColorOf(g.type, g.zone) }}>
                     {newZone && (
                       <h2 className="zonehead">
                         {ZONES[g.zone].letter} Strefa {ZONES[g.zone].label}

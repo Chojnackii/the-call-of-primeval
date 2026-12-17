@@ -43,7 +43,7 @@ function InstallPanel() {
           <ul className="steps">
             <li>Otwórz stronę w zwykłej karcie Chrome (nie w incognito i nie w przeglądarce z komunikatora).</li>
             <li>W menu ⋮ wybierz <b>Zainstaluj aplikację</b> lub <b>Dodaj do ekranu głównego</b>.</li>
-            <li>Na telefonach Xiaomi włącz Chrome uprawnienie <b>Skróty na ekranie głównym</b>
+            <li>Na telefonach Xiaomi włącz Chrome uprawnienie <b>Skróty na ekranie głównym</b>{' '}
               (Informacje o aplikacji → Uprawnienia).</li>
             <li>Jeśli opcji nadal nie ma, zamknij Chrome całkiem, otwórz stronę ponownie i poczekaj kilka sekund.</li>
           </ul>

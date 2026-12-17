@@ -16,7 +16,20 @@ function storedOfflineSession() {
 
 export default function App() {
   const [session, setSession] = useState(undefined) // undefined = ładowanie
-  const [view, setView] = useState('library')
+  const [view, setView] = useState(() => history.state?.view || 'library')
+
+  // Ekrany (dodawanie, kopia) mają własny wpis w historii: „wstecz" wraca do biblioteki
+  const go = v => {
+    if (history.state?.layer) history.replaceState({ view: v }, '')
+    else history.pushState({ view: v }, '')
+    setView(v)
+  }
+  const back = () => (history.state?.view ? history.back() : setView('library'))
+  useEffect(() => {
+    const onPop = e => setView(e.state?.view || 'library')
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   useEffect(() => {
     if (configMissing) return
@@ -46,7 +59,7 @@ export default function App() {
   )
   if (session === undefined) return <div className="center muted">Ładowanie…</div>
   if (!session) return <Login />
-  if (view === 'add') return <AddCards session={session} onBack={() => setView('library')} />
-  if (view === 'backup') return <Backup onBack={() => setView('library')} />
-  return <Library session={session} onAdd={() => setView('add')} onBackup={() => setView('backup')} />
+  if (view === 'add') return <AddCards session={session} onBack={back} />
+  if (view === 'backup') return <Backup onBack={back} />
+  return <Library session={session} onAdd={() => go('add')} onBackup={() => go('backup')} />
 }

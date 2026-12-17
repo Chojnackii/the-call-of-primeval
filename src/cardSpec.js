@@ -33,3 +33,17 @@ export function specForNumber(n) {
   const r = RANGES.find(([from, to]) => n >= from && n <= to)
   return r ? { type: r[2], zone: r[3] } : null
 }
+
+export function colorOf(type, zone) {
+  if (zone && ZONES[zone]) return ZONES[zone].color
+  if (type === 'boss') return TYPES.boss.color
+  if (type === 'ultimate') return TYPES.ultimate.color
+  return '#9a9486'
+}
+
+// Kolor tekstu: boss i ultimate mają jaśniejszy odcień, żeby napisy były czytelne na ciemnym tle
+export function textColorOf(type, zone) {
+  if (type === 'boss') return '#A78BFA'
+  if (type === 'ultimate') return '#F0607A'
+  return colorOf(type, zone)
+}
