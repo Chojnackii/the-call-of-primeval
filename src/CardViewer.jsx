@@ -5,6 +5,7 @@ import { pad, storeImages } from './images'
 import { getImageUrl } from './offline'
 import { dominantFrameColor } from './accent'
 import { readStats, cropStrip } from './statsOcr'
+import { StatIcon, STAT_META, showStat } from './StatIcons'
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
@@ -80,8 +81,7 @@ function Stage({ src, placeholder, resetKey }) {
   )
 }
 
-const STATS = [['atk', '⚔', 'Atak'], ['hp', '♥', 'Życie'], ['agi', '👢', 'Zwinność']]
-const showStat = v => (v === null || v === undefined ? '–' : String(v))
+const STATS = STAT_META
 const parseStat = t => { const x = t.trim(); return x === '' || x === '-' || x === '–' ? null : x }
 const statOk = t => t.trim().length <= 12
 
@@ -95,8 +95,8 @@ function CardHead({ card }) {
       </div>
       {('atk' in card) && (
         <div className="vstats" aria-label="Statystyki">
-          {STATS.map(([k, ic, l]) => (
-            <span key={k} title={l}><i aria-hidden="true">{ic}</i> <b>{showStat(card[k])}</b><small>{l}</small></span>
+          {STATS.map(([k, l, col]) => (
+            <span key={k} title={l} style={{ '--sc': col }}><StatIcon k={k} /><b>{showStat(card[k])}</b><small>{l}</small></span>
           ))}
         </div>
       )}
@@ -243,9 +243,9 @@ function Panel({ card, existingIds, onChanged }) {
       <section className="psec">
         <h3>Statystyki</h3>
         <div className="statedit">
-          {STATS.map(([k, ic, l], i) => (
+          {STATS.map(([k, l, col], i) => (
             <label key={k} className={ocr?.uncertain[i] ? 'unsure' : ''}>
-              <span className="slabel"><i aria-hidden="true">{ic}</i> {l}</span>
+              <span className="slabel" style={{ '--sc': col }}><StatIcon k={k} /> {l}</span>
               <input value={st[k]} disabled={busy} placeholder="-"
                 aria-invalid={!statOk(st[k])} onChange={e => setSt({ ...st, [k]: e.target.value })} />
             </label>

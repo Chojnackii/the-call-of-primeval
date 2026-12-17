@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { StatIcon, STAT_META, showStat } from './StatIcons'
 import { supabase } from './supabase'
 import CardViewer from './CardViewer.jsx'
 import { useInstall } from './install'
@@ -74,6 +75,38 @@ export default function Library({ session, onAdd, onBackup }) {
     })
     return () => { settled = true; clearTimeout(timer) }
   }, [reloadKey])
+
+  // Odświeżanie w tle: zmiany innych adminów pojawiają się bez przeładowania strony
+  useEffect(() => {
+    if (!online) return
+    let timer, alive = true
+    const refresh = async () => {
+      if (!alive || document.visibilityState === 'hidden') return
+      try {
+        const { data, error } = await supabase.from('cards').select('*')
+        if (!alive || error || !data) return
+        setCards(prev => {
+          if (prev && JSON.stringify(prev) === JSON.stringify(data)) return prev
+          writeCardsCache(data)
+          return data
+        })
+        setStale(false)
+      } catch { /* cicho, następna próba za chwilę */ }
+    }
+    const soon = () => { clearTimeout(timer); timer = setTimeout(refresh, 400) }
+    const channel = supabase.channel('cards-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cards' }, soon)
+      .subscribe()
+    const poll = setInterval(refresh, 45000)       // zapas, gdy podgląd na żywo jest niedostępny
+    document.addEventListener('visibilitychange', soon)
+    window.addEventListener('focus', soon)
+    return () => {
+      alive = false; clearTimeout(timer); clearInterval(poll)
+      document.removeEventListener('visibilitychange', soon)
+      window.removeEventListener('focus', soon)
+      supabase.removeChannel(channel)
+    }
+  }, [online])
 
   useEffect(() => {
     if (!progressOpen) return
@@ -170,9 +203,11 @@ export default function Library({ session, onAdd, onBackup }) {
         <b>#{pad(s.id)}</b>
         {s.card && ('atk' in s.card) && [s.card.atk, s.card.hp, s.card.agi].some(v => v != null) && (
           <span className="tstats" aria-label="Statystyki">
-            <span title="Atak">⚔{s.card.atk ?? '–'}</span>
-            <span title="Życie">♥{s.card.hp ?? '–'}</span>
-            <span title="Zwinność">👢{s.card.agi ?? '–'}</span>
+            {STAT_META.map(([k, l, col]) => (
+              <span key={k} className="tstat" title={l} style={{ '--sc': col }}>
+                <StatIcon k={k} /><b>{showStat(s.card[k])}</b>
+              </span>
+            ))}
           </span>
         )}
         {s.zone && <span className="tag" title={`Strefa ${ZONES[s.zone].label}`} aria-label={`Strefa ${ZONES[s.zone].label}`}>{ZONES[s.zone].letter}</span>}
