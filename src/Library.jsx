@@ -4,6 +4,8 @@ import { supabase } from './supabase'
 import CardViewer from './CardViewer.jsx'
 import Compare from './Compare.jsx'
 import Totals from './Totals.jsx'
+import Table from './Table.jsx'
+import Show from './Show.jsx'
 import { useInstall } from './install'
 import { useOnline, resolveImages, readCardsCache, writeCardsCache } from './offline'
 import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber, colorOf, textColorOf } from './cardSpec'
@@ -46,6 +48,16 @@ export default function Library({ session, onAdd, onBackup }) {
   const online = useOnline()
   const installer = useInstall()
   const [openId, setOpenId] = useState(null)
+  const [sortKey, setSortKey] = useState('num')       // num | atk | hp | agi
+  const [sortDir, setSortDir] = useState('desc')
+  const [ranges, setRanges] = useState({ atk: ['', ''], hp: ['', ''], agi: ['', ''] })
+  const [tableOpen, setTableOpen] = useState(false)
+  const [showOpen, setShowOpen] = useState(false)
+  const patchCard = (id, patch) => setCards(prev => {
+    const next = (prev || []).map(c => (c.id === id ? { ...c, ...patch, updated_at: new Date().toISOString() } : c))
+    writeCardsCache(next)
+    return next
+  })
   const [cmpMode, setCmpMode] = useState(null)   // null | 'compare' | 'sum'
   const [picked, setPicked] = useState([])
   const [showCmp, setShowCmp] = useState(false)
@@ -170,6 +182,12 @@ export default function Library({ session, onAdd, onBackup }) {
     if (onlyMissing && s.card) return false
     if (type !== 'all' && s.type !== type) return false
     if (!zoneDisabled && zone !== 'all' && s.zone !== zone) return false
+    for (const k of ['atk', 'hp', 'agi']) {
+      const [lo, hi] = ranges[k]
+      if (lo === '' && hi === '') continue
+      const v = /^\d+$/.test(String(s.card?.[k] ?? '')) ? Number(s.card[k]) : null
+      if (v === null || (lo !== '' && v < Number(lo)) || (hi !== '' && v > Number(hi))) return false
+    }
     const q = query.trim().toLowerCase()
     if (q) {
       if (/^\d+$/.test(q)) return s.id === Number(q)
@@ -177,6 +195,22 @@ export default function Library({ session, onAdd, onBackup }) {
     }
     return true
   })
+
+  const sorting = sortKey !== 'num'
+  const sortedFlat = useMemo(() => {
+    if (!sorting) return []
+    const val = x => (/^\d+$/.test(String(x.card?.[sortKey] ?? '')) ? Number(x.card[sortKey]) : null)
+    return visible.filter(x => x.card).sort((a, b) => {
+      const x = val(a), y = val(b)
+      if (x === null && y === null) return a.id - b.id
+      if (x === null) return 1
+      if (y === null) return -1
+      return (sortDir === 'asc' ? x - y : y - x) || a.id - b.id
+    })
+  }, [visible, sortKey, sortDir, sorting])
+  const showList = (sorting ? sortedFlat : visible.filter(x => x.card)).map(x => x.card)
+  const statFilterOn = sorting || Object.values(ranges).some(r => r[0] !== '' || r[1] !== '')
+  const resetStats = () => { setSortKey('num'); setSortDir('desc'); setRanges({ atk: ['', ''], hp: ['', ''], agi: ['', ''] }) }
 
   // Sekcje w kolejności z rozpiski; puste (po filtrach) są ukryte
   const sections = RANGES.map(([from, to, t, z]) => {
@@ -293,12 +327,51 @@ export default function Library({ session, onAdd, onBackup }) {
                   onClick={() => startPicking('sum')}>Policz statystyki</button>
               </div>
             </div>
+            <details className="statfilter" open={statFilterOn}>
+              <summary>Sortowanie i filtr statystyk{statFilterOn ? ' (aktywne)' : ''}</summary>
+              <div className="sfgrid">
+                <label>Sortuj po
+                  <select value={sortKey} onChange={e => setSortKey(e.target.value)}>
+                    <option value="num">Numerze (domyślnie)</option>
+                    <option value="atk">Ataku</option>
+                    <option value="hp">Życiu</option>
+                    <option value="agi">Zwinności</option>
+                  </select>
+                </label>
+                <label>Kolejność
+                  <select value={sortDir} onChange={e => setSortDir(e.target.value)} disabled={!sorting}>
+                    <option value="desc">Od największej</option>
+                    <option value="asc">Od najmniejszej</option>
+                  </select>
+                </label>
+                {[['atk', 'Atak'], ['hp', 'Życie'], ['agi', 'Zwinność']].map(([k, l]) => (
+                  <div key={k} className="sfrange">
+                    <span>{l}</span>
+                    <input inputMode="numeric" placeholder="od" value={ranges[k][0]} aria-label={`${l} od`}
+                      onChange={e => setRanges(r => ({ ...r, [k]: [e.target.value.replace(/\D/g, ''), r[k][1]] }))} />
+                    <input inputMode="numeric" placeholder="do" value={ranges[k][1]} aria-label={`${l} do`}
+                      onChange={e => setRanges(r => ({ ...r, [k]: [r[k][0], e.target.value.replace(/\D/g, '')] }))} />
+                  </div>
+                ))}
+              </div>
+              {statFilterOn && <button className="ghost" onClick={resetStats}>Wyczyść sortowanie i zakresy</button>}
+            </details>
           </section>
 
           <p className="muted small">Pokazano {visible.length} z {TOTAL_CARDS}</p>
 
-          {visible.length === 0
+          {visible.length === 0 || (sorting && sortedFlat.length === 0)
             ? <p className="muted">Nic nie pasuje do filtrów.</p>
+            : sorting
+            ? (
+              <section className="group" style={{ '--c': 'var(--accent)', '--t': 'var(--accent)' }}>
+                <h2 className="zonehead">
+                  Posortowane: {{ atk: 'atak', hp: 'życie', agi: 'zwinność' }[sortKey]} {sortDir === 'desc' ? '↓' : '↑'}
+                  <span>{sortedFlat.length} kart</span>
+                </h2>
+                <ul className="grid">{sortedFlat.map(renderTile)}</ul>
+              </section>
+            )
             : sections.map((g, i) => {
                 const newZone = g.zone && g.zone !== sections[i - 1]?.zone
                 const c = colorOf(g.type, g.zone)
@@ -329,6 +402,8 @@ export default function Library({ session, onAdd, onBackup }) {
             </div>
             <nav className="drawer-actions" aria-label="Akcje">
               <button onClick={onAdd} disabled={!online}>Dodaj karty</button>
+              <button className="ghost" disabled={!cards?.length} onClick={() => { setProgressOpen(false); setTimeout(() => setTableOpen(true), 200) }}>Widok tabeli</button>
+              <button className="ghost" disabled={!showList.length} onClick={() => { setProgressOpen(false); setTimeout(() => setShowOpen(true), 200) }}>Pokaz kart{statFilterOn || query || type !== 'all' || zone !== 'all' ? ' (widoczne)' : ''}</button>
               <button className="ghost" onClick={onBackup}>Kopia i offline</button>
               {installer.state === 'prompt' && (
                 <button className="ghost" onClick={installer.install}>Zainstaluj aplikację</button>
@@ -401,6 +476,8 @@ export default function Library({ session, onAdd, onBackup }) {
             thumbs={thumbs} onRemove={id => setPicked(p => p.filter(x => x !== id))}
             onClose={() => setShowCmp(false)} />
         )}
+      {tableOpen && <Table cards={cards || []} online={online && !stale} onSaved={patchCard} onClose={() => setTableOpen(false)} />}
+      {showOpen && <Show cards={showList} thumbs={thumbs} onClose={() => setShowOpen(false)} />}
       {openId != null && (() => {
         const withCards = visible.filter(x => x.card)
         const list = withCards.some(x => x.id === openId)
