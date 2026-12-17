@@ -82,9 +82,8 @@ function CardHead({ card }) {
   const t = TYPES[card.card_type]?.label
   return (
     <div className="vhead" style={{ '--c': colorOf(card.card_type, card.zone), '--t': textColorOf(card.card_type, card.zone) }}>
-      <h2 className="vname">{card.name || 'Karta bez nazwy'}</h2>
+      <h2 className="vname">#{pad(card.id)}</h2>
       <div className="vtags">
-        <b>#{pad(card.id)}</b>
         <span className="vchip">{t}{card.zone ? `, strefa ${ZONES[card.zone].label}` : ''}</span>
       </div>
       {/* Tu w kolejnym etapie pojawią się statystyki karty */}
@@ -272,6 +271,7 @@ export default function CardViewer({ list, openId, thumbs, online, existingIds, 
         <button className="nav left" disabled={!prev} onClick={() => onNavigate(prev.id)} aria-label="Poprzednia karta">‹</button>
         <button className="nav right" disabled={!next} onClick={() => onNavigate(next.id)} aria-label="Następna karta">›</button>
         <span className="counter-pill">{idx + 1} / {list.length}</span>
+        <div className="vtitle" title={card.name || ''}>{card.name || 'Karta bez nazwy'}</div>
         <button className="vclose" onClick={onClose} aria-label="Zamknij">✕</button>
         <button className="vmore" aria-label="Pokaż opcje karty"
           onClick={() => sideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>⌄</button>

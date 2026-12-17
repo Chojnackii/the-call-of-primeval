@@ -149,8 +149,8 @@ select { font: inherit; color: var(--text); background: var(--bg); border: 1px s
 .vtags b { font-size: 1rem; }
 .vchip { color: var(--t, var(--c)); border: 1px solid var(--line); border-left: 5px solid var(--c);
   border-radius: 4px; padding: .1rem .55rem; font-size: .88rem; }
-.tname { padding: 0 .55rem .5rem; font-size: .82rem; color: var(--muted); white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis; }
+.tname { padding: .5rem .55rem; font-size: .88rem; font-weight: 600; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--line); }
 .vclose, .vmore { display: none; }
 .vpanel textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
   border-radius: 4px; padding: .5rem .65rem; width: 100%; resize: vertical; margin-top: .35rem; }
@@ -233,4 +233,15 @@ button.iconbtn { display: inline-grid; place-items: center; width: 2.4rem; heigh
   .bar { flex-wrap: nowrap; }
   .bar h1 { font-size: 1.25rem; min-width: 0; }
   .who .muted { display: none; }
+}
+
+/* Nazwa karty nad obrazem w podglądzie */
+.vtitle { position: absolute; z-index: 2; top: .75rem; left: 5.5rem; right: 5.5rem; height: 2.4rem;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-family: 'Spectral', Georgia, serif; font-weight: 700; font-size: 1.15rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.stage { padding-top: 3.6rem; }
+.vhead h2.vname { font-size: 1.5rem; }
+@media (max-width: 760px) {
+  .vtitle { left: 5rem; right: 3.9rem; }
 }
