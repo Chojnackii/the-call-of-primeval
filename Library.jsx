@@ -1,0 +1,330 @@
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from './supabase'
+import CardViewer from './CardViewer.jsx'
+import { useInstall } from './install'
+import { useOnline, resolveImages, readCardsCache, writeCardsCache } from './offline'
+import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber, colorOf, textColorOf } from './cardSpec'
+import { useBackLayer } from './history'
+
+const pad = n => String(n).padStart(3, '0')
+const ZONE_TYPES = ['item', 'mob']
+const SECTION_LABEL = { item: 'Itemy', mob: 'Moby', boss: 'Bossy', ultimate: 'Karty ultimate', character: 'Postacie' }
+const TYPE_LETTER = { boss: 'B', ultimate: 'U', character: 'P' }
+
+// Oczekiwane liczby kart z rozpiski: { 'alpha|item': 15, ..., 'boss|': 2 }
+const EXPECTED = {}
+for (const [from, to, type, zone] of RANGES) {
+  const key = `${type}|${zone || ''}`
+  EXPECTED[key] = (EXPECTED[key] || 0) + (to - from + 1)
+}
+
+function ProgressRow({ label, have, total, color }) {
+  return (
+    <div className="prow">
+      <div className="prow-top"><span>{label}</span><span>{have} / {total}</span></div>
+      <div className="pbar" aria-hidden="true">
+        <div style={{ width: `${total ? (have / total) * 100 : 0}%`, background: color }} />
+      </div>
+    </div>
+  )
+}
+
+export default function Library({ session, onAdd, onBackup }) {
+  const [cards, setCards] = useState(null)
+  const [dbError, setDbError] = useState('')
+  const [thumbs, setThumbs] = useState({})
+  const [query, setQuery] = useState('')
+  const [zone, setZone] = useState('all')
+  const [type, setType] = useState('all')
+  const [onlyMissing, setOnlyMissing] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [stale, setStale] = useState(false)
+  const [progressOpen, setProgressOpen] = useState(false)
+  const online = useOnline()
+  const installer = useInstall()
+  const [openId, setOpenId] = useState(null)
+
+  // Karty: z bazy, a bez sieci (lub przy błędzie sieci) z kopii zapisanej na urządzeniu
+  useEffect(() => {
+    let settled = false
+    const fromDevice = () => {
+      const c = readCardsCache()
+      if (!c) return false
+      setCards(c); setStale(true); setDbError('')
+      return true
+    }
+    if (!navigator.onLine) {
+      if (!fromDevice()) setDbError('Brak internetu, a na tym urządzeniu nie ma zapisanych kart. Połącz się z siecią.')
+      return
+    }
+    const timer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      if (!fromDevice()) setDbError('Brak odpowiedzi z bazy po 10 sekundach.')
+    }, 10000)
+    supabase.from('cards').select('*').then(({ data, error }) => {
+      clearTimeout(timer)
+      if (settled) return
+      settled = true
+      if (error) { if (!fromDevice()) setDbError(error.message) }
+      else { setDbError(''); setStale(false); setCards(data); writeCardsCache(data) }
+    }).catch(() => {
+      clearTimeout(timer)
+      if (!settled) { settled = true; if (!fromDevice()) setDbError('Nie udało się połączyć z bazą.') }
+    })
+    return () => { settled = true; clearTimeout(timer) }
+  }, [reloadKey])
+
+  useEffect(() => {
+    if (!progressOpen) return
+    const onKey = e => { if (e.key === 'Escape') setProgressOpen(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [progressOpen])
+
+  useBackLayer(progressOpen, () => setProgressOpen(false))
+  useBackLayer(openId != null, () => setOpenId(null))
+
+  // Po powrocie sieci pobierz aktualne dane
+  useEffect(() => { if (online && stale) setReloadKey(k => k + 1) }, [online])
+
+
+  // Miniatury: z pamięci urządzenia, brakujące dociągane z sieci
+  useEffect(() => {
+    if (!cards) return
+    let cancelled = false
+    const items = cards.filter(c => c.thumb_path).map(c => ({ path: c.thumb_path, version: c.updated_at }))
+    resolveImages(items, (path, url) => { if (!cancelled) setThumbs(t => ({ ...t, [path]: url })) })
+    return () => { cancelled = true }
+  }, [cards])
+
+  // 102 miejsca: każdy numer ma rozpiskę, a karta tylko jeśli już wgrana
+  const slots = useMemo(() => {
+    const byId = new Map((cards || []).map(c => [c.id, c]))
+    return Array.from({ length: TOTAL_CARDS }, (_, i) => {
+      const id = i + 1
+      const card = byId.get(id)
+      const spec = specForNumber(id)
+      return {
+        id, card,
+        type: card?.card_type || spec?.type,
+        zone: card ? card.zone : spec?.zone,
+      }
+    })
+  }, [cards])
+
+  const counts = useMemo(() => {
+    const c = {}
+    for (const s of slots) if (s.card) {
+      const key = `${s.type}|${s.zone || ''}`
+      c[key] = (c[key] || 0) + 1
+    }
+    return c
+  }, [slots])
+
+  const have = slots.filter(s => s.card).length
+  const zoneDisabled = type !== 'all' && !ZONE_TYPES.includes(type)
+
+  const visible = slots.filter(s => {
+    if (onlyMissing && s.card) return false
+    if (type !== 'all' && s.type !== type) return false
+    if (!zoneDisabled && zone !== 'all' && s.zone !== zone) return false
+    const q = query.trim().toLowerCase()
+    if (q) {
+      if (/^\d+$/.test(q)) return s.id === Number(q)
+      return (s.card?.name || '').toLowerCase().includes(q)
+    }
+    return true
+  })
+
+  // Sekcje w kolejności z rozpiski; puste (po filtrach) są ukryte
+  const sections = RANGES.map(([from, to, t, z]) => {
+    const inRange = x => x.id >= from && x.id <= to
+    return { from, type: t, zone: z, items: visible.filter(inRange),
+      total: to - from + 1, have: slots.filter(x => inRange(x) && x.card).length }
+  }).filter(g => g.items.length)
+
+  const zoneTotals = {}
+  for (const [from, to, , z] of RANGES) if (z) {
+    const t = zoneTotals[z] || (zoneTotals[z] = { have: 0, total: 0 })
+    t.total += to - from + 1
+    t.have += slots.filter(x => x.id >= from && x.id <= to && x.card).length
+  }
+
+  const renderTile = s => (
+    <li key={s.id} className={'tile' + (s.card ? ' open' : ' missing')}
+      style={{ '--c': colorOf(s.type, s.zone), '--t': textColorOf(s.type, s.zone) }}
+      {...(s.card ? { tabIndex: 0, role: 'button', 'aria-label': `Otwórz kartę ${s.id}`,
+        onClick: () => setOpenId(s.id),
+        onKeyDown: e => { if (e.key === 'Enter') setOpenId(s.id) } } : {})}>
+      <div className="tname" title={s.card?.name || ''}>{s.card?.name || '\u00a0'}</div>
+      <div className="thumb">
+        {s.card && thumbs[s.card.thumb_path]
+          ? <img src={thumbs[s.card.thumb_path]} alt={`Karta ${s.id}`} loading="lazy" />
+          : <span className="ph">{s.card ? '…' : 'brak'}</span>}
+      </div>
+      <div className="meta">
+        <b>#{pad(s.id)}</b>
+        <span className="tag">
+          {s.zone ? ZONES[s.zone].letter : TYPE_LETTER[s.type]}
+          {' '}{TYPES[s.type]?.label}
+        </span>
+      </div>
+    </li>
+  )
+
+  return (
+    <main className="shell">
+      <header className="bar">
+        <h1>The Call of Primeval</h1>
+        <div className="who">
+          <span className="muted">{session.user.email}</span>
+          <button className="ghost iconbtn" onClick={() => supabase.auth.signOut()}
+            aria-label="Wyloguj" title="Wyloguj">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+              strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      {(!online || stale) && cards && (
+        <p className="notice" role="status">
+          Tryb offline: widzisz karty zapisane na tym urządzeniu. Dodawanie i edycja wrócą po połączeniu z internetem.
+        </p>
+      )}
+      {dbError && <p className="error">{dbError}</p>}
+      {!cards && !dbError && <p className="muted">Wczytywanie kart…</p>}
+
+      {cards && (
+        <>
+          {have === 0 && (
+            <section className="panel empty">
+              <h2>Brak kart</h2>
+              <p className="muted">
+                Baza jest pusta. Poniżej widać wszystkie 102 miejsca z rozpiski;
+                kolejny krok to dodawanie kart.
+              </p>
+            </section>
+          )}
+
+
+          <section className="filters">
+            <input type="search" placeholder="Numer lub nazwa karty" value={query}
+              onChange={e => setQuery(e.target.value)} aria-label="Szukaj karty" />
+            <div className="chiprow" role="group" aria-label="Rodzaj">
+              {[['all', 'Wszystkie'], ...Object.entries(TYPES).map(([k, t]) => [k, t.label])].map(([k, l]) => (
+                <button key={k} className={'chip' + (type === k ? ' on' : '')}
+                  onClick={() => setType(k)}>{l}</button>
+              ))}
+            </div>
+            <div className="chiprow" role="group" aria-label="Strefa">
+              {[['all', 'Wszystkie strefy'], ...Object.entries(ZONES).map(([k, z]) => [k, z.label])].map(([k, l]) => (
+                <button key={k} disabled={zoneDisabled}
+                  className={'chip' + (!zoneDisabled && zone === k ? ' on' : '')}
+                  style={k !== 'all' ? { '--c': ZONES[k].color } : undefined}
+                  onClick={() => setZone(k)}>{l}</button>
+              ))}
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={onlyMissing}
+                onChange={e => setOnlyMissing(e.target.checked)} />
+              Tylko brakujące
+            </label>
+          </section>
+
+          <p className="muted small">Pokazano {visible.length} z {TOTAL_CARDS}</p>
+
+          {visible.length === 0
+            ? <p className="muted">Nic nie pasuje do filtrów.</p>
+            : sections.map((g, i) => {
+                const newZone = g.zone && g.zone !== sections[i - 1]?.zone
+                const c = colorOf(g.type, g.zone)
+                return (
+                  <section key={g.from} className="group" style={{ '--c': c, '--t': textColorOf(g.type, g.zone) }}>
+                    {newZone && (
+                      <h2 className="zonehead">
+                        {ZONES[g.zone].letter} Strefa {ZONES[g.zone].label}
+                        <span>{zoneTotals[g.zone].have} / {zoneTotals[g.zone].total}</span>
+                      </h2>
+                    )}
+                    {g.zone
+                      ? <h3 className="subhead">{SECTION_LABEL[g.type]}<span>{g.have} / {g.total}</span></h3>
+                      : <h2 className="zonehead">{SECTION_LABEL[g.type]}<span>{g.have} / {g.total}</span></h2>}
+                    <ul className="grid">{g.items.map(renderTile)}</ul>
+                  </section>
+                )
+              })}
+        </>
+      )}
+
+          {progressOpen && <div className="scrim" onClick={() => setProgressOpen(false)} />}
+          <aside id="progress-drawer" className={'drawer' + (progressOpen ? ' open' : '')}
+            aria-label="Menu">
+            <div className="drawer-head">
+              <h2>Menu</h2>
+              <button className="ghost" onClick={() => setProgressOpen(false)}>Zamknij</button>
+            </div>
+            <nav className="drawer-actions" aria-label="Akcje">
+              <button onClick={onAdd} disabled={!online}>Dodaj karty</button>
+              <button className="ghost" onClick={onBackup}>Kopia i offline</button>
+              {installer.state === 'prompt' && (
+                <button className="ghost" onClick={installer.install}>Zainstaluj aplikację</button>
+              )}
+              {!online && <p className="notice">Dodawanie wymaga internetu.</p>}
+            </nav>
+            {cards && (
+              <>
+                <h3 className="drawer-sub">Postęp</h3>
+            <div className="drawer-total">
+              <strong>{have} / {TOTAL_CARDS}</strong>
+              <div className="pbar big" aria-hidden="true">
+                <div style={{ width: `${(have / TOTAL_CARDS) * 100}%`, background: 'var(--accent)' }} />
+              </div>
+            </div>
+            <div className="drawer-body">
+              <div className="pgroup" style={{ '--c': colorOf('character') }}>
+                <ProgressRow label="Postacie" have={counts['character|'] || 0}
+                  total={EXPECTED['character|']} color={colorOf('character')} />
+              </div>
+              {Object.entries(ZONES).map(([k, z]) => (
+                <div key={k} className="pgroup" style={{ '--c': z.color }}>
+                  <h3>{z.letter} Strefa {z.label}</h3>
+                  <ProgressRow label="Itemy" have={counts[`item|${k}`] || 0}
+                    total={EXPECTED[`item|${k}`]} color={z.color} />
+                  <ProgressRow label="Moby" have={counts[`mob|${k}`] || 0}
+                    total={EXPECTED[`mob|${k}`]} color={z.color} />
+                </div>
+              ))}
+              {['boss', 'ultimate'].map(t => (
+                <div key={t} className="pgroup" style={{ '--c': colorOf(t) }}>
+                  <ProgressRow label={t === 'boss' ? 'Bossy' : 'Karty ultimate'}
+                    have={counts[`${t}|`] || 0} total={EXPECTED[`${t}|`]} color={colorOf(t)} />
+                </div>
+              ))}
+            </div>
+              </>
+            )}
+          </aside>
+          <button className="progtab" onClick={() => setProgressOpen(true)}
+            aria-expanded={progressOpen} aria-controls="progress-drawer">
+            <span>Menu</span>
+          </button>
+
+      {openId != null && (() => {
+        const withCards = visible.filter(x => x.card)
+        const list = withCards.some(x => x.id === openId)
+          ? withCards : slots.filter(x => x.id === openId && x.card)
+        return (
+          <CardViewer list={list} openId={openId} thumbs={thumbs} online={online}
+            existingIds={new Set(slots.filter(x => x.card).map(x => x.id))}
+            onNavigate={setOpenId} onClose={() => setOpenId(null)}
+            onChanged={next => { setReloadKey(k => k + 1); setOpenId(next) }} />
+        )
+      })()}
+    </main>
+  )
+}
