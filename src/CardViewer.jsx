@@ -4,6 +4,7 @@ import { ZONES, TYPES, TOTAL_CARDS, specForNumber, colorOf, textColorOf } from '
 import { pad, storeImages } from './images'
 import { getImageUrl } from './offline'
 import { dominantFrameColor } from './accent'
+import { readStats, cropStrip } from './statsOcr'
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
@@ -105,8 +106,7 @@ function CardHead({ card }) {
 
 function Panel({ card, existingIds, onChanged }) {
   const [name, setName] = useState(card.name || '')
-  const [rules, setRules] = useState(card.rules_text || '')
-  const [notes, setNotes] = useState(card.notes || '')
+  const [ocr, setOcr] = useState(null)
   const [subtitle, setSubtitle] = useState(card.subtitle || '')
   const [accent, setAccent] = useState(card.accent || '')
   const [st, setSt] = useState(() => Object.fromEntries(STATS.map(([k]) => [k, card[k] === null || card[k] === undefined ? '' : String(card[k])])))
@@ -118,7 +118,7 @@ function Panel({ card, existingIds, onChanged }) {
 
   const statDirty = STATS.some(([k]) => st[k] !== (card[k] === null || card[k] === undefined ? '' : String(card[k])))
   const statsOk = STATS.every(([k]) => statOk(st[k]))
-  const dirty = statDirty || subtitle !== (card.subtitle || '') || accent !== (card.accent || '') || name !== (card.name || '') || rules !== (card.rules_text || '') || notes !== (card.notes || '')
+  const dirty = statDirty || subtitle !== (card.subtitle || '') || accent !== (card.accent || '') || name !== (card.name || '')
   const n = Number(newNum)
   const numOk = /^\d+$/.test(newNum) && n >= 1 && n <= TOTAL_CARDS && n !== card.id && !existingIds.has(n)
   const numHint = !newNum ? '' : !/^\d+$/.test(newNum) || n < 1 || n > TOTAL_CARDS
@@ -147,9 +147,20 @@ function Panel({ card, existingIds, onChanged }) {
     setAccent(found)
   })
 
+  const readFromImage = () => run(async () => {
+    const url = await getImageUrl(card.image_path, card.updated_at)
+    if (!url) throw new Error('Obraz karty jest teraz niedostępny.')
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const res = readStats(img)
+    setSt(Object.fromEntries(STATS.map(([k], i) => [k, res[i].value])))
+    setOcr({ strip: cropStrip(img), uncertain: res.map(r => r.uncertain) })
+  })
+
   const saveText = () => run(async () => {
     const { error } = await supabase.from('cards').update({
-      name: name.trim() || null, rules_text: rules.trim() || null, notes: notes.trim() || null,
+      name: name.trim() || null,
       subtitle: subtitle.trim() || null,
       ...Object.fromEntries(STATS.map(([k]) => [k, parseStat(st[k])])),
       ...(card.card_type === 'character' ? { accent: accent || null } : {}),
@@ -208,15 +219,16 @@ function Panel({ card, existingIds, onChanged }) {
     <div className="vpanel">
       <CardHead card={card} />
 
-      <label>Nazwa
-        <input value={name} onChange={e => setName(e.target.value)} disabled={busy} />
-      </label>
-      <label>Tytuł karty
-        <input value={subtitle} onChange={e => setSubtitle(e.target.value)} disabled={busy}
-          placeholder="np. Wysłannik Piekieł" />
-      </label>
-      {card.card_type === 'character' && (
-        <>
+      <section className="psec">
+        <h3>Dane karty</h3>
+        <label>Nazwa
+          <input value={name} onChange={e => setName(e.target.value)} disabled={busy} />
+        </label>
+        <label>Tytuł karty
+          <input value={subtitle} onChange={e => setSubtitle(e.target.value)} disabled={busy}
+            placeholder="np. Wysłannik Piekieł" />
+        </label>
+        {card.card_type === 'character' && (
           <div className="colorrow">
             <label>Kolor postaci
               <input type="color" value={accent || '#9a9486'} disabled={busy}
@@ -225,29 +237,41 @@ function Panel({ card, existingIds, onChanged }) {
             <button className="ghost" disabled={busy} onClick={suggestAccent}>Podpowiedz z obrazu</button>
             {accent && <button className="ghost" disabled={busy} onClick={() => setAccent('')}>Wyczyść</button>}
           </div>
-        </>
-      )}
-      <fieldset className="statedit">
-        <legend>Statystyki (np. 5, +1, X, X×2 albo „-” gdy brak)</legend>
-        {STATS.map(([k, ic, l]) => (
-          <label key={k}>{ic} {l}
-            <input value={st[k]} disabled={busy} placeholder="-"
-              aria-invalid={!statOk(st[k])} onChange={e => setSt({ ...st, [k]: e.target.value })} />
-          </label>
-        ))}
-      </fieldset>
-      <details>
-        <summary>Zasady i notatki</summary>
-        <label>Tekst zasad
-          <textarea rows="4" value={rules} onChange={e => setRules(e.target.value)} disabled={busy} />
-        </label>
-        <label>Notatki
-          <textarea rows="3" value={notes} onChange={e => setNotes(e.target.value)} disabled={busy} />
-        </label>
-      </details>
-      <button onClick={saveText} disabled={busy || !dirty || !statsOk}>Zapisz zmiany</button>
+        )}
+      </section>
 
-      <div className="vsec">
+      <section className="psec">
+        <h3>Statystyki</h3>
+        <div className="statedit">
+          {STATS.map(([k, ic, l], i) => (
+            <label key={k} className={ocr?.uncertain[i] ? 'unsure' : ''}>
+              <span className="slabel"><i aria-hidden="true">{ic}</i> {l}</span>
+              <input value={st[k]} disabled={busy} placeholder="-"
+                aria-invalid={!statOk(st[k])} onChange={e => setSt({ ...st, [k]: e.target.value })} />
+            </label>
+          ))}
+        </div>
+        <p className="muted small">Liczba, +1, X, X×2 albo „-” gdy brak wartości.</p>
+        <button className="ghost" disabled={busy} onClick={readFromImage}>Odczytaj statystyki z obrazu</button>
+        {ocr && (
+          <div className="ocrbox">
+            <img src={ocr.strip} alt="Pasek statystyk z karty" />
+            <p className="small">
+              {ocr.uncertain.some(Boolean)
+                ? 'Pola z żółtą ramką są niepewne. '
+                : ''}
+              Porównaj wartości z paskiem powyżej i popraw je, jeśli trzeba. Nic nie jest zapisane, dopóki nie klikniesz „Zapisz zmiany”.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <button className="save" onClick={saveText} disabled={busy || !dirty || !statsOk}>Zapisz zmiany</button>
+
+      <details className="psec more">
+        <summary>Więcej opcji</summary>
+      <div className="msub">
+        <h4>Numer karty</h4>
         <label>Zmień numer
           <div className="inline">
             <input value={newNum} inputMode="numeric" placeholder={`1-${TOTAL_CARDS}`} disabled={busy}
@@ -262,13 +286,15 @@ function Panel({ card, existingIds, onChanged }) {
         </p>}
       </div>
 
-      <div className="vsec">
+      <div className="msub">
+        <h4>Obraz</h4>
         <button className="ghost" onClick={() => fileInput.current.click()} disabled={busy}>Podmień obraz</button>
         <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden
           onChange={e => { if (e.target.files[0]) replace(e.target.files[0]); e.target.value = '' }} />
       </div>
 
-      <div className="vsec">
+      <div className="msub">
+        <h4>Usuwanie</h4>
         {!confirmDel
           ? <button className="ghost danger" onClick={() => setConfirmDel(true)} disabled={busy}>Usuń kartę</button>
           : (
@@ -279,6 +305,8 @@ function Panel({ card, existingIds, onChanged }) {
             </div>
           )}
       </div>
+
+      </details>
 
       {busy && <p className="muted" role="status">Zapisywanie…</p>}
       {error && <p className="error" role="alert">{error}</p>}

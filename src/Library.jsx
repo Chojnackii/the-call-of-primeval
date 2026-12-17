@@ -168,6 +168,13 @@ export default function Library({ session, onAdd, onBackup }) {
       </div>
       <div className="meta">
         <b>#{pad(s.id)}</b>
+        {s.card && ('atk' in s.card) && [s.card.atk, s.card.hp, s.card.agi].some(v => v != null) && (
+          <span className="tstats" aria-label="Statystyki">
+            <span title="Atak">⚔{s.card.atk ?? '–'}</span>
+            <span title="Życie">♥{s.card.hp ?? '–'}</span>
+            <span title="Zwinność">👢{s.card.agi ?? '–'}</span>
+          </span>
+        )}
         {s.zone && <span className="tag" title={`Strefa ${ZONES[s.zone].label}`} aria-label={`Strefa ${ZONES[s.zone].label}`}>{ZONES[s.zone].letter}</span>}
       </div>
     </li>
