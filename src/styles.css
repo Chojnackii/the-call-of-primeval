@@ -200,3 +200,9 @@ button.ghost.danger { background: transparent; color: var(--danger); border-colo
     transform: translateY(100%); }
   .drawer.open { transform: none; }
 }
+
+.drawer-actions { display: grid; gap: .5rem; padding: 0 1rem 1rem; border-bottom: 1px solid var(--line); }
+.drawer-actions button { width: 100%; text-align: left; }
+.drawer-actions .notice { margin: 0; }
+.drawer-sub { margin: 1rem 1rem .25rem; font-family: 'Spectral', Georgia, serif; font-size: 1.1rem; }
+.drawer-total { padding-top: .25rem; }

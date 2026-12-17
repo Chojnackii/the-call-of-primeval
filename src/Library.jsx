@@ -180,11 +180,6 @@ export default function Library({ session, onAdd, onBackup }) {
       <header className="bar">
         <h1>The Call of Primeval</h1>
         <div className="who">
-          <button onClick={onAdd} disabled={!online}>Dodaj karty</button>
-          <button className="ghost" onClick={onBackup}>Kopia i offline</button>
-          {installer.state === 'prompt' && (
-            <button className="ghost" onClick={installer.install}>Zainstaluj aplikację</button>
-          )}
           <span className="muted">{session.user.email}</span>
           <button className="ghost" onClick={() => supabase.auth.signOut()}>Wyloguj</button>
         </div>
@@ -210,41 +205,6 @@ export default function Library({ session, onAdd, onBackup }) {
             </section>
           )}
 
-          {progressOpen && <div className="scrim" onClick={() => setProgressOpen(false)} />}
-          <aside id="progress-drawer" className={'drawer' + (progressOpen ? ' open' : '')}
-            aria-label="Postęp wgrywania kart">
-            <div className="drawer-head">
-              <h2>Postęp</h2>
-              <button className="ghost" onClick={() => setProgressOpen(false)}>Zamknij</button>
-            </div>
-            <div className="drawer-total">
-              <strong>{have} / {TOTAL_CARDS}</strong>
-              <div className="pbar big" aria-hidden="true">
-                <div style={{ width: `${(have / TOTAL_CARDS) * 100}%`, background: 'var(--accent)' }} />
-              </div>
-            </div>
-            <div className="drawer-body">
-              <div className="pgroup" style={{ '--c': colorOf('character') }}>
-                <ProgressRow label="Postacie" have={counts['character|'] || 0}
-                  total={EXPECTED['character|']} color={colorOf('character')} />
-              </div>
-              {Object.entries(ZONES).map(([k, z]) => (
-                <div key={k} className="pgroup" style={{ '--c': z.color }}>
-                  <h3>{z.letter} Strefa {z.label}</h3>
-                  <ProgressRow label="Itemy" have={counts[`item|${k}`] || 0}
-                    total={EXPECTED[`item|${k}`]} color={z.color} />
-                  <ProgressRow label="Moby" have={counts[`mob|${k}`] || 0}
-                    total={EXPECTED[`mob|${k}`]} color={z.color} />
-                </div>
-              ))}
-              {['boss', 'ultimate'].map(t => (
-                <div key={t} className="pgroup" style={{ '--c': colorOf(t) }}>
-                  <ProgressRow label={t === 'boss' ? 'Bossy' : 'Karty ultimate'}
-                    have={counts[`${t}|`] || 0} total={EXPECTED[`${t}|`]} color={colorOf(t)} />
-                </div>
-              ))}
-            </div>
-          </aside>
 
           <section className="filters">
             <input type="search" placeholder="Numer lub nazwa karty" value={query}
@@ -292,12 +252,61 @@ export default function Library({ session, onAdd, onBackup }) {
                   </section>
                 )
               })}
-          <button className="progtab" onClick={() => setProgressOpen(true)}
-            aria-expanded={progressOpen} aria-controls="progress-drawer">
-            <span>Postęp</span><b>{have} / {TOTAL_CARDS}</b>
-          </button>
         </>
       )}
+
+          {progressOpen && <div className="scrim" onClick={() => setProgressOpen(false)} />}
+          <aside id="progress-drawer" className={'drawer' + (progressOpen ? ' open' : '')}
+            aria-label="Menu">
+            <div className="drawer-head">
+              <h2>Menu</h2>
+              <button className="ghost" onClick={() => setProgressOpen(false)}>Zamknij</button>
+            </div>
+            <nav className="drawer-actions" aria-label="Akcje">
+              <button onClick={onAdd} disabled={!online}>Dodaj karty</button>
+              <button className="ghost" onClick={onBackup}>Kopia i offline</button>
+              {installer.state === 'prompt' && (
+                <button className="ghost" onClick={installer.install}>Zainstaluj aplikację</button>
+              )}
+              {!online && <p className="notice">Dodawanie wymaga internetu.</p>}
+            </nav>
+            {cards && (
+              <>
+                <h3 className="drawer-sub">Postęp</h3>
+            <div className="drawer-total">
+              <strong>{have} / {TOTAL_CARDS}</strong>
+              <div className="pbar big" aria-hidden="true">
+                <div style={{ width: `${(have / TOTAL_CARDS) * 100}%`, background: 'var(--accent)' }} />
+              </div>
+            </div>
+            <div className="drawer-body">
+              <div className="pgroup" style={{ '--c': colorOf('character') }}>
+                <ProgressRow label="Postacie" have={counts['character|'] || 0}
+                  total={EXPECTED['character|']} color={colorOf('character')} />
+              </div>
+              {Object.entries(ZONES).map(([k, z]) => (
+                <div key={k} className="pgroup" style={{ '--c': z.color }}>
+                  <h3>{z.letter} Strefa {z.label}</h3>
+                  <ProgressRow label="Itemy" have={counts[`item|${k}`] || 0}
+                    total={EXPECTED[`item|${k}`]} color={z.color} />
+                  <ProgressRow label="Moby" have={counts[`mob|${k}`] || 0}
+                    total={EXPECTED[`mob|${k}`]} color={z.color} />
+                </div>
+              ))}
+              {['boss', 'ultimate'].map(t => (
+                <div key={t} className="pgroup" style={{ '--c': colorOf(t) }}>
+                  <ProgressRow label={t === 'boss' ? 'Bossy' : 'Karty ultimate'}
+                    have={counts[`${t}|`] || 0} total={EXPECTED[`${t}|`]} color={colorOf(t)} />
+                </div>
+              ))}
+            </div>
+              </>
+            )}
+          </aside>
+          <button className="progtab" onClick={() => setProgressOpen(true)}
+            aria-expanded={progressOpen} aria-controls="progress-drawer">
+            <span>Menu</span>{cards && <b>{have} / {TOTAL_CARDS}</b>}
+          </button>
 
       {openId != null && (() => {
         const withCards = visible.filter(x => x.card)
