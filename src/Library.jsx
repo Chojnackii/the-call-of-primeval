@@ -286,7 +286,7 @@ export default function Library({ session, onAdd, onBackup }) {
                   onChange={e => setOnlyMissing(e.target.checked)} />
                 Tylko brakujące
               </label>
-              <div className="chiprow">
+              <div className="chiprow cmpchips">
                 <button className={'chip' + (cmpMode === 'compare' ? ' on' : '')}
                   onClick={() => startPicking('compare')}>Porównaj 2 karty</button>
                 <button className={'chip' + (cmpMode === 'sum' ? ' on' : '')}
@@ -368,6 +368,10 @@ export default function Library({ session, onAdd, onBackup }) {
               </>
             )}
           </aside>
+          <div className="lefttabs">
+            <button className={'lefttab' + (cmpMode === 'compare' ? ' on' : '')} onClick={() => startPicking('compare')}>Porównaj 2 karty</button>
+            <button className={'lefttab' + (cmpMode === 'sum' ? ' on' : '')} onClick={() => startPicking('sum')}>Policz statystyki</button>
+          </div>
           <button className="progtab" onClick={() => setProgressOpen(true)}
             aria-expanded={progressOpen} aria-controls="progress-drawer">
             <span>Menu</span>
