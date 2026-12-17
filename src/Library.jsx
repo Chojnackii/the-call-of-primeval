@@ -1,0 +1,247 @@
+import { useEffect, useMemo, useState } from 'react'
+import { supabase } from './supabase'
+import CardViewer from './CardViewer.jsx'
+import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber } from './cardSpec'
+
+const pad = n => String(n).padStart(3, '0')
+const ZONE_TYPES = ['item', 'mob']
+const SECTION_LABEL = { item: 'Itemy', mob: 'Moby', boss: 'Bossy', ultimate: 'Karty ultimate', character: 'Postacie' }
+const TYPE_LETTER = { boss: 'B', ultimate: 'U', character: 'P' }
+
+function colorOf(type, zone) {
+  if (zone && ZONES[zone]) return ZONES[zone].color
+  if (type === 'boss') return TYPES.boss.color
+  if (type === 'ultimate') return TYPES.ultimate.color
+  return '#9a9486'
+}
+
+// Oczekiwane liczby kart z rozpiski: { 'alpha|item': 15, ..., 'boss|': 2 }
+const EXPECTED = {}
+for (const [from, to, type, zone] of RANGES) {
+  const key = `${type}|${zone || ''}`
+  EXPECTED[key] = (EXPECTED[key] || 0) + (to - from + 1)
+}
+
+export default function Library({ session, onAdd }) {
+  const [cards, setCards] = useState(null)
+  const [dbError, setDbError] = useState('')
+  const [thumbs, setThumbs] = useState({})
+  const [query, setQuery] = useState('')
+  const [zone, setZone] = useState('all')
+  const [type, setType] = useState('all')
+  const [onlyMissing, setOnlyMissing] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [openId, setOpenId] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const timer = setTimeout(() => {
+      if (!cancelled) setDbError('Brak odpowiedzi z bazy po 10 sekundach.')
+    }, 10000)
+    supabase.from('cards').select('*')
+      .then(({ data, error }) => {
+        clearTimeout(timer)
+        if (cancelled) return
+        if (error) setDbError(error.message)
+        else { setDbError(''); setCards(data) }
+      })
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [reloadKey])
+
+  // Prywatne miniatury: tymczasowe linki
+  useEffect(() => {
+    if (!cards) return
+    const paths = cards.map(c => c.thumb_path).filter(Boolean)
+    if (!paths.length) return
+    supabase.storage.from('cards').createSignedUrls(paths, 3600).then(({ data }) => {
+      const map = {}
+      data?.forEach(d => { if (d.signedUrl) map[d.path] = d.signedUrl })
+      setThumbs(map)
+    })
+  }, [cards])
+
+  // 102 miejsca: każdy numer ma rozpiskę, a karta tylko jeśli już wgrana
+  const slots = useMemo(() => {
+    const byId = new Map((cards || []).map(c => [c.id, c]))
+    return Array.from({ length: TOTAL_CARDS }, (_, i) => {
+      const id = i + 1
+      const card = byId.get(id)
+      const spec = specForNumber(id)
+      return {
+        id, card,
+        type: card?.card_type || spec?.type,
+        zone: card ? card.zone : spec?.zone,
+      }
+    })
+  }, [cards])
+
+  const counts = useMemo(() => {
+    const c = {}
+    for (const s of slots) if (s.card) {
+      const key = `${s.type}|${s.zone || ''}`
+      c[key] = (c[key] || 0) + 1
+    }
+    return c
+  }, [slots])
+
+  const have = slots.filter(s => s.card).length
+  const zoneDisabled = type !== 'all' && !ZONE_TYPES.includes(type)
+
+  const visible = slots.filter(s => {
+    if (onlyMissing && s.card) return false
+    if (type !== 'all' && s.type !== type) return false
+    if (!zoneDisabled && zone !== 'all' && s.zone !== zone) return false
+    const q = query.trim().toLowerCase()
+    if (q) {
+      if (/^\d+$/.test(q)) return s.id === Number(q)
+      return (s.card?.name || '').toLowerCase().includes(q)
+    }
+    return true
+  })
+
+  // Sekcje w kolejności z rozpiski; puste (po filtrach) są ukryte
+  const sections = RANGES.map(([from, to, t, z]) => {
+    const inRange = x => x.id >= from && x.id <= to
+    return { from, type: t, zone: z, items: visible.filter(inRange),
+      total: to - from + 1, have: slots.filter(x => inRange(x) && x.card).length }
+  }).filter(g => g.items.length)
+
+  const zoneTotals = {}
+  for (const [from, to, , z] of RANGES) if (z) {
+    const t = zoneTotals[z] || (zoneTotals[z] = { have: 0, total: 0 })
+    t.total += to - from + 1
+    t.have += slots.filter(x => x.id >= from && x.id <= to && x.card).length
+  }
+
+  const renderTile = s => (
+    <li key={s.id} className={'tile' + (s.card ? ' open' : ' missing')}
+      style={{ '--c': colorOf(s.type, s.zone) }}
+      {...(s.card ? { tabIndex: 0, role: 'button', 'aria-label': `Otwórz kartę ${s.id}`,
+        onClick: () => setOpenId(s.id),
+        onKeyDown: e => { if (e.key === 'Enter') setOpenId(s.id) } } : {})}>
+      <div className="thumb">
+        {s.card && thumbs[s.card.thumb_path]
+          ? <img src={thumbs[s.card.thumb_path]} alt={`Karta ${s.id}`} loading="lazy" />
+          : <span className="ph">{s.card ? '…' : 'brak'}</span>}
+      </div>
+      <div className="meta">
+        <b>#{pad(s.id)}</b>
+        <span className="tag">
+          {s.zone ? ZONES[s.zone].letter : TYPE_LETTER[s.type]}
+          {' '}{TYPES[s.type]?.label}
+        </span>
+      </div>
+    </li>
+  )
+
+  return (
+    <main className="shell">
+      <header className="bar">
+        <h1>The Call of Primeval</h1>
+        <div className="who">
+          <button onClick={onAdd}>Dodaj karty</button>
+          <span className="muted">{session.user.email}</span>
+          <button className="ghost" onClick={() => supabase.auth.signOut()}>Wyloguj</button>
+        </div>
+      </header>
+
+      {dbError && <p className="error">Błąd bazy: {dbError}</p>}
+      {!cards && !dbError && <p className="muted">Wczytywanie kart…</p>}
+
+      {cards && (
+        <>
+          {have === 0 && (
+            <section className="panel empty">
+              <h2>Brak kart</h2>
+              <p className="muted">
+                Baza jest pusta. Poniżej widać wszystkie 102 miejsca z rozpiski;
+                kolejny krok to dodawanie kart.
+              </p>
+            </section>
+          )}
+
+          <section className="panel">
+            <h2>Postęp: {have} / {TOTAL_CARDS}</h2>
+            <div className="progress" aria-hidden="true">
+              <div style={{ width: `${(have / TOTAL_CARDS) * 100}%` }} />
+            </div>
+            <div className="counters">
+              {Object.entries(ZONES).map(([k, z]) => (
+                <div key={k} className="counter" style={{ '--c': z.color }}>
+                  <b>{z.letter} {z.label}</b>
+                  <span>itemy {counts[`item|${k}`] || 0}/{EXPECTED[`item|${k}`]}</span>
+                  <span>moby {counts[`mob|${k}`] || 0}/{EXPECTED[`mob|${k}`]}</span>
+                </div>
+              ))}
+              {['boss', 'ultimate', 'character'].map(t => (
+                <div key={t} className="counter" style={{ '--c': colorOf(t) }}>
+                  <b>{TYPE_LETTER[t]} {TYPES[t].label}</b>
+                  <span>{counts[`${t}|`] || 0}/{EXPECTED[`${t}|`]}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="filters">
+            <input type="search" placeholder="Numer lub nazwa karty" value={query}
+              onChange={e => setQuery(e.target.value)} aria-label="Szukaj karty" />
+            <div className="chiprow" role="group" aria-label="Rodzaj">
+              {[['all', 'Wszystkie'], ...Object.entries(TYPES).map(([k, t]) => [k, t.label])].map(([k, l]) => (
+                <button key={k} className={'chip' + (type === k ? ' on' : '')}
+                  onClick={() => setType(k)}>{l}</button>
+              ))}
+            </div>
+            <div className="chiprow" role="group" aria-label="Strefa">
+              {[['all', 'Wszystkie strefy'], ...Object.entries(ZONES).map(([k, z]) => [k, z.label])].map(([k, l]) => (
+                <button key={k} disabled={zoneDisabled}
+                  className={'chip' + (!zoneDisabled && zone === k ? ' on' : '')}
+                  style={k !== 'all' ? { '--c': ZONES[k].color } : undefined}
+                  onClick={() => setZone(k)}>{l}</button>
+              ))}
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={onlyMissing}
+                onChange={e => setOnlyMissing(e.target.checked)} />
+              Tylko brakujące
+            </label>
+          </section>
+
+          <p className="muted small">Pokazano {visible.length} z {TOTAL_CARDS}</p>
+
+          {visible.length === 0
+            ? <p className="muted">Nic nie pasuje do filtrów.</p>
+            : sections.map((g, i) => {
+                const newZone = g.zone && g.zone !== sections[i - 1]?.zone
+                const c = colorOf(g.type, g.zone)
+                return (
+                  <section key={g.from} className="group" style={{ '--c': c }}>
+                    {newZone && (
+                      <h2 className="zonehead">
+                        {ZONES[g.zone].letter} Strefa {ZONES[g.zone].label}
+                        <span>{zoneTotals[g.zone].have} / {zoneTotals[g.zone].total}</span>
+                      </h2>
+                    )}
+                    {g.zone
+                      ? <h3 className="subhead">{SECTION_LABEL[g.type]}<span>{g.have} / {g.total}</span></h3>
+                      : <h2 className="zonehead">{SECTION_LABEL[g.type]}<span>{g.have} / {g.total}</span></h2>}
+                    <ul className="grid">{g.items.map(renderTile)}</ul>
+                  </section>
+                )
+              })}
+        </>
+      )}
+
+      {openId != null && (() => {
+        const withCards = visible.filter(x => x.card)
+        const list = withCards.some(x => x.id === openId)
+          ? withCards : slots.filter(x => x.id === openId && x.card)
+        return (
+          <CardViewer list={list} openId={openId} thumbs={thumbs}
+            existingIds={new Set(slots.filter(x => x.card).map(x => x.id))}
+            onNavigate={setOpenId} onClose={() => setOpenId(null)}
+            onChanged={next => { setReloadKey(k => k + 1); setOpenId(next) }} />
+        )
+      })()}
+    </main>
+  )
+}

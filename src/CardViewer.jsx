@@ -1,0 +1,273 @@
+import { useEffect, useRef, useState } from 'react'
+import { supabase } from './supabase'
+import { ZONES, TYPES, TOTAL_CARDS, specForNumber } from './cardSpec'
+import { pad, storeImages } from './images'
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+
+function Stage({ src, placeholder, resetKey }) {
+  const [t, setT] = useState({ s: 1, x: 0, y: 0 })
+  const el = useRef()
+  const ptrs = useRef(new Map())
+  const lastDist = useRef(0)
+
+  useEffect(() => setT({ s: 1, x: 0, y: 0 }), [resetKey])
+
+  const zoomAt = (cx, cy, factor) => setT(p => {
+    const s = clamp(p.s * factor, 1, 6)
+    if (s === 1) return { s: 1, x: 0, y: 0 }
+    const k = s / p.s
+    return { s, x: cx - (cx - p.x) * k, y: cy - (cy - p.y) * k }
+  })
+  const rel = (cx, cy) => {
+    const r = el.current.getBoundingClientRect()
+    return [cx - r.left - r.width / 2, cy - r.top - r.height / 2]
+  }
+
+  useEffect(() => {
+    const node = el.current
+    const onWheel = e => {
+      e.preventDefault()
+      const [x, y] = rel(e.clientX, e.clientY)
+      zoomAt(x, y, e.deltaY < 0 ? 1.15 : 1 / 1.15)
+    }
+    node.addEventListener('wheel', onWheel, { passive: false })
+    return () => node.removeEventListener('wheel', onWheel)
+  }, [])
+
+  const dist = () => { const [a, b] = [...ptrs.current.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
+
+  return (
+    <div className="stage" ref={el}
+      onPointerDown={e => {
+        ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        e.currentTarget.setPointerCapture(e.pointerId)
+        if (ptrs.current.size === 2) lastDist.current = dist()
+      }}
+      onPointerMove={e => {
+        const prev = ptrs.current.get(e.pointerId)
+        if (!prev) return
+        ptrs.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        if (ptrs.current.size === 1) {
+          const dx = e.clientX - prev.x, dy = e.clientY - prev.y
+          setT(p => p.s > 1 ? { ...p, x: p.x + dx, y: p.y + dy } : p)
+        } else if (ptrs.current.size === 2) {
+          const d = dist()
+          const [a, b] = [...ptrs.current.values()]
+          const [mx, my] = rel((a.x + b.x) / 2, (a.y + b.y) / 2)
+          if (lastDist.current) zoomAt(mx, my, d / lastDist.current)
+          lastDist.current = d
+        }
+      }}
+      onPointerUp={e => { ptrs.current.delete(e.pointerId); lastDist.current = 0 }}
+      onPointerCancel={e => { ptrs.current.delete(e.pointerId); lastDist.current = 0 }}
+      onDoubleClick={e => {
+        const [x, y] = rel(e.clientX, e.clientY)
+        t.s > 1 ? setT({ s: 1, x: 0, y: 0 }) : zoomAt(x, y, 2.5)
+      }}>
+      {(src || placeholder) && (
+        <img src={src || placeholder} alt="" draggable="false" className={src ? '' : 'blur'}
+          style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.s})` }} />
+      )}
+      <div className="zoomctl" onPointerDown={e => e.stopPropagation()}>
+        <button onClick={() => zoomAt(0, 0, 1.5)} aria-label="Przybliż">+</button>
+        <button onClick={() => zoomAt(0, 0, 1 / 1.5)} aria-label="Oddal">−</button>
+        <button onClick={() => setT({ s: 1, x: 0, y: 0 })} aria-label="Resetuj zoom">1:1</button>
+      </div>
+    </div>
+  )
+}
+
+function Panel({ card, existingIds, onChanged }) {
+  const [name, setName] = useState(card.name || '')
+  const [rules, setRules] = useState(card.rules_text || '')
+  const [notes, setNotes] = useState(card.notes || '')
+  const [newNum, setNewNum] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [confirmDel, setConfirmDel] = useState(false)
+  const fileInput = useRef()
+
+  const dirty = name !== (card.name || '') || rules !== (card.rules_text || '') || notes !== (card.notes || '')
+  const n = Number(newNum)
+  const numOk = /^\d+$/.test(newNum) && n >= 1 && n <= TOTAL_CARDS && n !== card.id && !existingIds.has(n)
+  const numHint = !newNum ? '' : !/^\d+$/.test(newNum) || n < 1 || n > TOTAL_CARDS
+    ? `Numer musi być z zakresu 1-${TOTAL_CARDS}.`
+    : n === card.id ? 'To jest obecny numer.'
+    : existingIds.has(n) ? `Karta #${pad(n)} już istnieje.` : ''
+
+  async function run(fn) {
+    setBusy(true); setError('')
+    try { await fn() } catch (e) { setError(e.message) }
+    setBusy(false)
+  }
+
+  const saveText = () => run(async () => {
+    const { error } = await supabase.from('cards').update({
+      name: name.trim() || null, rules_text: rules.trim() || null, notes: notes.trim() || null,
+    }).eq('id', card.id)
+    if (error) throw new Error(error.message)
+    onChanged(card.id)
+  })
+
+  const move = () => run(async () => {
+    const spec = specForNumber(n)
+    const paths = {}
+    const done = []
+    for (const k of ['original_path', 'image_path', 'thumb_path']) {
+      const old = card[k]
+      if (!old) continue
+      const [dir, file] = old.split('/')
+      const ext = file.split('.').pop()
+      paths[k] = `${dir}/${pad(n)}.${ext}`
+      const { error } = await supabase.storage.from('cards').move(old, paths[k])
+      if (error) {
+        for (const [from, to] of done) await supabase.storage.from('cards').move(to, from)
+        throw new Error('Magazyn: ' + error.message)
+      }
+      done.push([old, paths[k]])
+    }
+    const { error } = await supabase.from('cards')
+      .update({ id: n, card_type: spec.type, zone: spec.zone, ...paths }).eq('id', card.id)
+    if (error) {
+      for (const [from, to] of done) await supabase.storage.from('cards').move(to, from)
+      throw new Error('Baza: ' + error.message)
+    }
+    onChanged(n)
+  })
+
+  const replace = file => run(async () => {
+    const ext = (file.name.match(/\.([^.]+)$/)?.[1] || '').toLowerCase()
+    if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) throw new Error('Obsługiwane formaty: JPG, PNG, WebP.')
+    const { imagePath, thumbPath, origPath } = await storeImages(file, card.id, ext)
+    const { error } = await supabase.from('cards')
+      .update({ image_path: imagePath, thumb_path: thumbPath, original_path: origPath }).eq('id', card.id)
+    if (error) throw new Error('Baza: ' + error.message)
+    if (card.original_path && card.original_path !== origPath)
+      await supabase.storage.from('cards').remove([card.original_path])
+    onChanged(card.id)
+  })
+
+  const del = () => run(async () => {
+    const { error } = await supabase.from('cards').delete().eq('id', card.id)
+    if (error) throw new Error(error.message)
+    const files = [card.original_path, card.image_path, card.thumb_path].filter(Boolean)
+    if (files.length) await supabase.storage.from('cards').remove(files)
+    onChanged('deleted')
+  })
+
+  return (
+    <div className="vpanel">
+      <div className="vhead">
+        <h2>#{pad(card.id)}</h2>
+        <p className="muted">
+          {TYPES[card.card_type]?.label}{card.zone ? `, strefa ${ZONES[card.zone].label}` : ''}
+        </p>
+      </div>
+
+      <label>Nazwa
+        <input value={name} onChange={e => setName(e.target.value)} disabled={busy} />
+      </label>
+      <details>
+        <summary>Zasady i notatki</summary>
+        <label>Tekst zasad
+          <textarea rows="4" value={rules} onChange={e => setRules(e.target.value)} disabled={busy} />
+        </label>
+        <label>Notatki
+          <textarea rows="3" value={notes} onChange={e => setNotes(e.target.value)} disabled={busy} />
+        </label>
+      </details>
+      <button onClick={saveText} disabled={busy || !dirty}>Zapisz zmiany</button>
+
+      <div className="vsec">
+        <label>Zmień numer
+          <div className="inline">
+            <input value={newNum} inputMode="numeric" placeholder={`1-${TOTAL_CARDS}`} disabled={busy}
+              onChange={e => setNewNum(e.target.value.replace(/\D/g, ''))} />
+            <button className="ghost" onClick={move} disabled={busy || !numOk}>Przenieś</button>
+          </div>
+        </label>
+        {numHint && <p className="error small">{numHint}</p>}
+        {numOk && <p className="muted small">
+          Karta stanie się: {TYPES[specForNumber(n).type].label}
+          {specForNumber(n).zone ? `, strefa ${ZONES[specForNumber(n).zone].label}` : ''}.
+        </p>}
+      </div>
+
+      <div className="vsec">
+        <button className="ghost" onClick={() => fileInput.current.click()} disabled={busy}>Podmień obraz</button>
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden
+          onChange={e => { if (e.target.files[0]) replace(e.target.files[0]); e.target.value = '' }} />
+      </div>
+
+      <div className="vsec">
+        {!confirmDel
+          ? <button className="ghost danger" onClick={() => setConfirmDel(true)} disabled={busy}>Usuń kartę</button>
+          : (
+            <div className="inline">
+              <span>Usunąć kartę #{pad(card.id)} razem z plikami?</span>
+              <button className="danger" onClick={del} disabled={busy}>Tak, usuń</button>
+              <button className="ghost" onClick={() => setConfirmDel(false)} disabled={busy}>Anuluj</button>
+            </div>
+          )}
+      </div>
+
+      {busy && <p className="muted" role="status">Zapisywanie…</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </div>
+  )
+}
+
+export default function CardViewer({ list, openId, thumbs, existingIds, onNavigate, onClose, onChanged }) {
+  const idx = list.findIndex(s => s.id === openId)
+  const slot = list[idx]
+  const card = slot?.card
+  const prev = list[idx - 1], next = list[idx + 1]
+  const [full, setFull] = useState(null)
+
+  useEffect(() => {
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = '' }
+  }, [])
+
+  useEffect(() => {
+    setFull(null)
+    if (!card?.image_path) return
+    let cancelled = false
+    supabase.storage.from('cards').createSignedUrl(card.image_path, 3600)
+      .then(({ data }) => { if (!cancelled && data) setFull(data.signedUrl) })
+    return () => { cancelled = true }
+  }, [card?.image_path, card?.updated_at])
+
+  useEffect(() => {
+    const onKey = e => {
+      if (e.target.matches('input, textarea, select')) return
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowLeft' && prev) onNavigate(prev.id)
+      if (e.key === 'ArrowRight' && next) onNavigate(next.id)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [prev, next, onClose, onNavigate])
+
+  if (!card) return null
+
+  return (
+    <div className="viewer" role="dialog" aria-modal="true" aria-label={`Karta ${card.id}`}>
+      <div className="vstage">
+        <Stage src={full} placeholder={thumbs[card.thumb_path]} resetKey={card.id} />
+        <button className="nav left" disabled={!prev} onClick={() => onNavigate(prev.id)} aria-label="Poprzednia karta">‹</button>
+        <button className="nav right" disabled={!next} onClick={() => onNavigate(next.id)} aria-label="Następna karta">›</button>
+        <span className="counter-pill">{idx + 1} / {list.length}</span>
+      </div>
+      <aside className="vside">
+        <button className="ghost close" onClick={onClose}>Zamknij</button>
+        <Panel key={card.id + String(card.updated_at)} card={card} existingIds={existingIds}
+          onChanged={next2 => {
+            if (next2 === 'deleted') onChanged((next || prev)?.id ?? null)
+            else onChanged(next2)
+          }} />
+      </aside>
+    </div>
+  )
+}
