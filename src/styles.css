@@ -253,3 +253,11 @@ button.iconbtn { display: inline-grid; place-items: center; width: 2.4rem; heigh
 
 .colorrow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }
 .colorrow input[type=color] { width: 3.2rem; height: 2.4rem; padding: .15rem; cursor: pointer; }
+
+/* Wszystkie kafelki w rzędzie mają pasek nazwy tej samej wysokości (dopasowany do najdłuższej nazwy),
+   więc obrazy kart zaczynają się równo. Wymaga subgrid (nowoczesne przeglądarki). */
+@supports (grid-template-rows: subgrid) {
+  .grid { row-gap: 0; }
+  .tile { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; margin-bottom: .75rem; }
+  .tname { min-height: 0; }
+}

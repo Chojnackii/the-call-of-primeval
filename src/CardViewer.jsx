@@ -136,7 +136,8 @@ function Panel({ card, existingIds, onChanged }) {
   const saveText = () => run(async () => {
     const { error } = await supabase.from('cards').update({
       name: name.trim() || null, rules_text: rules.trim() || null, notes: notes.trim() || null,
-      ...(card.card_type === 'character' ? { subtitle: subtitle.trim() || null, accent: accent || null } : {}),
+      subtitle: subtitle.trim() || null,
+      ...(card.card_type === 'character' ? { accent: accent || null } : {}),
     }).eq('id', card.id)
     if (error) throw new Error(error.message)
     onChanged(card.id)
@@ -195,12 +196,12 @@ function Panel({ card, existingIds, onChanged }) {
       <label>Nazwa
         <input value={name} onChange={e => setName(e.target.value)} disabled={busy} />
       </label>
+      <label>Tytuł karty
+        <input value={subtitle} onChange={e => setSubtitle(e.target.value)} disabled={busy}
+          placeholder="np. Wysłannik Piekieł" />
+      </label>
       {card.card_type === 'character' && (
         <>
-          <label>Tytuł postaci
-            <input value={subtitle} onChange={e => setSubtitle(e.target.value)} disabled={busy}
-              placeholder="np. Wysłannik Piekieł" />
-          </label>
           <div className="colorrow">
             <label>Kolor postaci
               <input type="color" value={accent || '#9a9486'} disabled={busy}
