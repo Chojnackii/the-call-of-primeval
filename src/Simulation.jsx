@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { RULES, RULES_VERSION, SKILLS, SKILL_LEGEND } from './rules'
+import Simulator from './Simulator.jsx'
 
 const LABEL = { ok: 'Ustalone', todo: 'Do ustalenia', test: 'Do potwierdzenia' }
 
@@ -29,6 +30,8 @@ export default function Simulation({ onBack }) {
           Pokaż tylko otwarte pytania
         </label>
       </section>
+
+      <Simulator />
 
       {RULES.map(sec => {
         const items = onlyTodo ? sec.items.filter(i => i.s !== 'ok') : sec.items

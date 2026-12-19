@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (10)'
+export const RULES_VERSION = '2026-12-19 (12)'
 
 export const RULES = [
   {
@@ -67,7 +67,9 @@ export const RULES = [
       { s: 'ok', t: 'Każdy mob ma atak (nie ma mobów bez ataku).' },
       { s: 'ok', t: 'Nagroda za wygraną: gracz wybiera na ślepo item albo monetę.' },
       { s: 'ok', t: 'Remis zwinności: o tym, kto atakuje pierwszy, decyduje rzut kostką.' },
+      { s: 'ok', t: 'Jeśli gracz ma co najmniej dwukrotnie większą zwinność od moba, w pierwszej turze walki atakuje dwa razy zwykłym atakiem (bez umiejętności). Zasada działa tylko dla gracza.' },
       { s: 'ok', t: 'Każda postać ma 5 unikalnych umiejętności (opis niżej, w części „Umiejętności postaci”). Umiejętność kosztuje od 1 do 5 many i można jej używać, dopóki starcza many.' },
+      { s: 'ok', t: 'Umiejętności odblokowuje się strefami: w Alpha 1. umiejętność, w Thecie 2., w Lambdzie 3., w Sigmie 4., w Omedze 5.' },
       { s: 'ok', t: 'Wszystkie statystyki z itemów (atak, życie, zwinność) dodają się do postaci. Gracz może mieć najwyżej 5 itemów naraz.' },
       { s: 'ok', t: 'Po wygranej walce życie postaci odnawia się do pełna (wyjątki opisane w umiejętnościach, np. Technika Zwinności Azzymutha).' },
       { s: 'ok', t: 'Z walki nie można uciec.' },
@@ -119,11 +121,37 @@ export const RULES = [
       { s: 'ok', t: 'Kielich nie zajmuje miejsca w limicie 5 itemów i nie daje statystyk ani efektów.' },
       { s: 'ok', t: 'Kielicha nie można stracić ani sprzedać.' },
       { s: 'ok', t: 'Zebranie 5 kielichów oznacza natychmiastowe zwycięstwo, niezależnie od pola.' },
-      { s: 'todo', t: 'Questy: jeszcze nie są stworzone.' },
+      { s: 'ok', t: 'W grze jest pula 20 questów. Na początku rozgrywki każdy gracz losuje 5 questów, które obowiązują go przez całą grę.' },
+      { s: 'ok', t: 'Za każdy wykonany quest gracz dostaje jeden kielich. Do wygranej trzeba więc wykonać wszystkie 5 swoich questów.' },
+      { s: 'ok', t: 'Niewylosowane questy nie biorą udziału w grze.' },
+      { s: 'ok', t: 'Questy można wykonać w dowolnym momencie gry, bez przywiązania do strefy. Liczą się tylko zdarzenia po wylosowaniu questa.' },
+      { s: 'ok', t: 'GM śledzi postęp questów. Po spełnieniu warunku gracz od razu dostaje kielich, a quest zostaje zaliczony na stałe.' },
+      { s: 'todo', t: 'Czy gracze widzą nawzajem swoje questy, czy są tajne?' },
     ],
   },
   {
-    id: 'death', title: '10. Utrata życia',
+    id: 'quests', title: '10. Pula questów (14 z 20)',
+    items: [
+      { s: 'ok', t: 'Myśliwy stref: pokonaj moba w 4 różnych strefach.' },
+      { s: 'ok', t: 'Seria zwycięstw: wygraj 3 walki z rzędu. Przegrana zeruje licznik.' },
+      { s: 'ok', t: 'Na włosku: wygraj walkę, mając na koniec najwyżej 5 życia.' },
+      { s: 'ok', t: 'Próba siły: wygraj 2 walki bez użycia umiejętności (nie muszą być pod rząd).' },
+      { s: 'ok', t: 'Bez potknięcia: przejdź całą jedną strefę, od Thety wzwyż (od pierwszego do ostatniego pola), bez zużycia żetonu życia.' },
+      { s: 'ok', t: 'Nietknięty: dotrzyj do strefy Sigma, mając wszystkie 3 żetony życia.' },
+      { s: 'ok', t: 'Danina: oddaj GM-owi 20 monet naraz.' },
+      { s: 'ok', t: 'Kupiec: kup łącznie 4 itemy w sklepach.' },
+      { s: 'ok', t: 'Handlarz: sprzedaj łącznie 3 itemy (automatyczna sprzedaż szóstego itemu też się liczy).' },
+      { s: 'ok', t: 'Poszukiwacz skarbów: zdobądź ze skrzyń łącznie 4 itemy.' },
+      { s: 'ok', t: 'Zbieracz: zdobądź łącznie 6 itemów z dowolnego źródła (sprzedane też się liczą).' },
+      { s: 'ok', t: 'Wszechstronny: miej naraz itemy z 3 różnych stref.' },
+      { s: 'test', t: 'Skarbnik: miej naraz 30 monet. Do przetestowania.' },
+      { s: 'test', t: 'Inwestor: kup item ze strefy Omega. Do przetestowania.' },
+      { s: 'todo', t: 'Pogromca i Wielki pogromca: warunek „jeden mob z dużym życiem” jest za słaby. Do przerobienia albo usunięcia.' },
+      { s: 'todo', t: 'Brakuje 6 questów do pełnej puli 20.' },
+    ],
+  },
+  {
+    id: 'death', title: '11. Utrata życia',
     items: [
       { s: 'ok', t: 'Gdy postać straci całe życie, gracz zużywa jeden żeton życia i cofa się na pierwsze pole strefy, w której aktualnie stoi.' },
       { s: 'ok', t: 'Po zużyciu żetonu życie postaci wraca do pełna. Gracz nie traci niczego z ekwipunku.' },
@@ -131,7 +159,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'pvp', title: '11. Pojedynek graczy',
+    id: 'pvp', title: '12. Pojedynek graczy',
     items: [
       { s: 'ok', t: 'Pojedynek wybucha, gdy dwóch graczy stanie na tym samym polu.' },
       { s: 'todo', t: 'Mechanika pojedynku jest jeszcze niedopracowana.' },
