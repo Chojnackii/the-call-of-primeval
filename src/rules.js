@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (9)'
+export const RULES_VERSION = '2026-12-19 (10)'
 
 export const RULES = [
   {
@@ -108,11 +108,22 @@ export const RULES = [
       { s: 'ok', t: 'Itemów nie można przekazywać ani wymieniać między graczami. Itemy się nie zużywają.' },
       { s: 'ok', t: 'Szósty item: gracz wybiera, który item ponad limit 5 zostaje automatycznie sprzedany.' },
       { s: 'ok', t: 'Jeśli portfel jest pełny, wybrany item nie jest sprzedawany, tylko odrzucony i wraca do talii gracza.' },
-      { s: 'test', t: 'Mob 070 Odbicie z Lustra kopiuje obecne statystyki postaci: atak = atak postaci, życie = 2 × życie postaci, zwinność = zwinność postaci (z itemami). Do potwierdzenia.' },
+      { s: 'ok', t: 'Mob 070 Odbicie z Lustra kopiuje obecne statystyki postaci razem z itemami: atak = atak postaci, życie = 2 × życie postaci, zwinność = zwinność postaci.' },
     ],
   },
   {
-    id: 'death', title: '9. Utrata życia',
+    id: 'chalices', title: '9. Kielichy żywiołów',
+    items: [
+      { s: 'ok', t: 'Kielichy żywiołów (karty 112–116) zdobywa się wyłącznie z questów.' },
+      { s: 'ok', t: 'Kielichy są w talii indywidualnej każdego gracza.' },
+      { s: 'ok', t: 'Kielich nie zajmuje miejsca w limicie 5 itemów i nie daje statystyk ani efektów.' },
+      { s: 'ok', t: 'Kielicha nie można stracić ani sprzedać.' },
+      { s: 'ok', t: 'Zebranie 5 kielichów oznacza natychmiastowe zwycięstwo, niezależnie od pola.' },
+      { s: 'todo', t: 'Questy: jeszcze nie są stworzone.' },
+    ],
+  },
+  {
+    id: 'death', title: '10. Utrata życia',
     items: [
       { s: 'ok', t: 'Gdy postać straci całe życie, gracz zużywa jeden żeton życia i cofa się na pierwsze pole strefy, w której aktualnie stoi.' },
       { s: 'ok', t: 'Po zużyciu żetonu życie postaci wraca do pełna. Gracz nie traci niczego z ekwipunku.' },
@@ -120,7 +131,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'pvp', title: '10. Pojedynek graczy',
+    id: 'pvp', title: '11. Pojedynek graczy',
     items: [
       { s: 'ok', t: 'Pojedynek wybucha, gdy dwóch graczy stanie na tym samym polu.' },
       { s: 'todo', t: 'Mechanika pojedynku jest jeszcze niedopracowana.' },
@@ -129,7 +140,6 @@ export const RULES = [
   {
     id: 'later', title: 'Do opisania później',
     items: [
-      { s: 'todo', t: 'Kielichy żywiołów: jak się je zdobywa.' },
       { s: 'todo', t: 'Karty ultimate: jak się je zdobywa i jakie mają zdolności.' },
     ],
   },
