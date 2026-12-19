@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (5)'
+export const RULES_VERSION = '2026-12-19 (6)'
 
 export const RULES = [
   {
@@ -30,7 +30,8 @@ export const RULES = [
       { s: 'ok', t: 'Pole startowe nie daje karty losu.' },
       { s: 'ok', t: 'Ostatnie pole daje kartę losu, ale bez karty Walka, bo na tym polu jest boss.' },
       { s: 'ok', t: 'Na ostatnim polu gracz najpierw wybiera kartę losu, a potem walczy z oboma bossami, jeden po drugim.' },
-      { s: 'todo', t: 'Między bossami: czy życie i mana się odnawiają? (Przy Byczej Furii jest „aktualne HP przechodzi między bossami”.) Którego bossa walczy się pierwszego?' },
+      { s: 'ok', t: 'Kolejność bossów: najpierw boss 097, potem boss 096.' },
+      { s: 'ok', t: 'Między bossami odnawia się tylko mana. Życie przechodzi do drugiej walki takie, jakie zostało po pierwszej.' },
       { s: 'ok', t: 'Przegrana z bossem to utrata życia: gracz zużywa żeton i cofa się na pierwsze pole strefy Omega (albo odpada, jeśli nie ma żetonów).' },
     ],
   },
@@ -73,7 +74,7 @@ export const RULES = [
       { s: 'ok', t: 'Z walki nie można uciec.' },
       { s: 'ok', t: 'Mana na start walki zależy od strefy: Alpha 1, Theta 3, Lambda 5, Sigma 7, Omega 8.' },
       { s: 'ok', t: 'W trakcie walki odnawia się 1 mana na turę. Po walce mana uzupełnia się do pełna.' },
-      { s: 'todo', t: 'Czy mana w walce może urosnąć ponad wartość startową strefy (np. w Alpha po kilku turach 3 many)?' },
+      { s: 'ok', t: 'Mana może urosnąć ponad wartość startową strefy (np. w Alpha po trzech turach bez umiejętności: 4 many).' },
       { s: 'ok', t: 'Zwykły atak nie wymaga rzutu kostką. Skrót PR w umiejętnościach to zwinność (ikona buta).' },
     ],
   },
