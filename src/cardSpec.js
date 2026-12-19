@@ -14,7 +14,7 @@ export const TYPES = {
   ultimate:  { label: 'Ultimate', color: '#B3122E' },
   character: { label: 'Postać' },
   coin:      { label: 'Moneta',   color: '#B87333' },
-  fate:      { label: 'Los',      color: '#DB2777' },
+  fate:      { label: 'Los',      color: '#8B5E34' },
 }
 
 // [od, do, rodzaj, strefa]
