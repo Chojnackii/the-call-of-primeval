@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (8)'
+export const RULES_VERSION = '2026-12-19 (9)'
 
 export const RULES = [
   {
@@ -92,14 +92,27 @@ export const RULES = [
       { s: 'ok', t: 'Każdy gracz ma własną talię itemów i mobów.' },
       { s: 'ok', t: 'Wartość monet (po walce / ze skrzyni): Alpha 2 / 4, Theta 3 / 6, Lambda 5 / 7, Sigma 8 / 9, Omega 14 / 15.' },
       { s: 'ok', t: 'Cena itemu: Alpha 2, Theta 4, Lambda 7, Sigma 11, Omega 20. Item sprzedaje się za tyle samo, za ile się go kupuje.' },
-      { s: 'test', t: 'Item z poprzedniej strefy kosztuje według swojej strefy (np. w sklepie Theta item z Alpha kosztuje 2). Do potwierdzenia.' },
+      { s: 'ok', t: 'Item z poprzedniej strefy kosztuje według swojej strefy (np. w sklepie Theta item z Alpha kosztuje 2).' },
       { s: 'ok', t: 'Sklep w strefie Alpha: 5 itemów z Alpha.' },
       { s: 'ok', t: 'GM prowadzi 4 talie indywidualne, po jednej na gracza. Każda ma wszystkie itemy i moby.' },
       { s: 'ok', t: 'Gracz zdobywa karty z własnej talii w trakcie gry. Pokonany mob odpada z talii gracza. Sprzedany item wraca do talii gracza.' },
     ],
   },
   {
-    id: 'death', title: '8. Utrata życia',
+    id: 'items', title: '8. Itemy',
+    items: [
+      { s: 'ok', t: 'Item dodaje do postaci swoje statystyki. „–” oznacza, że item nie zmienia tej statystyki.' },
+      { s: 'ok', t: 'Zwykłe itemy mają tylko statystyki. Własne zdolności mają jedynie karty ultimate.' },
+      { s: 'ok', t: 'Statystyki itemów działają tylko w walce.' },
+      { s: 'ok', t: 'Nie można mieć dwóch takich samych itemów.' },
+      { s: 'ok', t: 'Itemów nie można przekazywać ani wymieniać między graczami. Itemy się nie zużywają.' },
+      { s: 'ok', t: 'Szósty item: gracz wybiera, który item ponad limit 5 zostaje automatycznie sprzedany.' },
+      { s: 'ok', t: 'Jeśli portfel jest pełny, wybrany item nie jest sprzedawany, tylko odrzucony i wraca do talii gracza.' },
+      { s: 'test', t: 'Mob 070 Odbicie z Lustra kopiuje obecne statystyki postaci: atak = atak postaci, życie = 2 × życie postaci, zwinność = zwinność postaci (z itemami). Do potwierdzenia.' },
+    ],
+  },
+  {
+    id: 'death', title: '9. Utrata życia',
     items: [
       { s: 'ok', t: 'Gdy postać straci całe życie, gracz zużywa jeden żeton życia i cofa się na pierwsze pole strefy, w której aktualnie stoi.' },
       { s: 'ok', t: 'Po zużyciu żetonu życie postaci wraca do pełna. Gracz nie traci niczego z ekwipunku.' },
@@ -107,7 +120,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'pvp', title: '9. Pojedynek graczy',
+    id: 'pvp', title: '10. Pojedynek graczy',
     items: [
       { s: 'ok', t: 'Pojedynek wybucha, gdy dwóch graczy stanie na tym samym polu.' },
       { s: 'todo', t: 'Mechanika pojedynku jest jeszcze niedopracowana.' },
@@ -116,9 +129,8 @@ export const RULES = [
   {
     id: 'later', title: 'Do opisania później',
     items: [
-      { s: 'todo', t: 'Itemy: znaczenie „–” na itemach, karty z X (np. 070 Odbicie z Lustra), co gdy gracz ma już 5 itemów i zdobywa kolejny.' },
       { s: 'todo', t: 'Kielichy żywiołów: jak się je zdobywa.' },
-      { s: 'todo', t: 'Karty ultimate.' },
+      { s: 'todo', t: 'Karty ultimate: jak się je zdobywa i jakie mają zdolności.' },
     ],
   },
 ]
