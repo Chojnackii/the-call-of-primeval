@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (3)'
+export const RULES_VERSION = '2026-12-19 (4)'
 
 export const RULES = [
   {
@@ -65,11 +65,15 @@ export const RULES = [
       { s: 'ok', t: 'Zwykły atak: atak postaci powiększony o ataki z itemów, odejmowany od życia przeciwnika.' },
       { s: 'ok', t: 'Każdy mob ma atak (nie ma mobów bez ataku).' },
       { s: 'ok', t: 'Nagroda za wygraną: gracz wybiera na ślepo item albo monetę.' },
-      { s: 'todo', t: 'Remis zwinności: kto atakuje pierwszy?' },
-      { s: 'todo', t: 'Atak umiejętnością: skąd się bierze (z karty postaci?), co robi i jak często można go użyć?' },
-      { s: 'todo', t: 'Itemy w walce: czy życie i zwinność z itemów też się dodają do postaci? Czy obowiązuje limit itemów?' },
-      { s: 'todo', t: 'Czy życie postaci odnawia się po wygranej walce, czy zostaje uszkodzone na kolejne pola?' },
-      { s: 'todo', t: 'Czy z walki można uciec?' },
+      { s: 'ok', t: 'Remis zwinności: o tym, kto atakuje pierwszy, decyduje rzut kostką.' },
+      { s: 'ok', t: 'Każda postać ma 5 unikalnych umiejętności (opis niżej, w części „Umiejętności postaci”). Umiejętność kosztuje od 1 do 5 many i można jej używać, dopóki starcza many.' },
+      { s: 'ok', t: 'Wszystkie statystyki z itemów (atak, życie, zwinność) dodają się do postaci. Gracz może mieć najwyżej 5 itemów naraz.' },
+      { s: 'ok', t: 'Po wygranej walce życie postaci odnawia się do pełna (wyjątki opisane w umiejętnościach, np. Technika Zwinności Azzymutha).' },
+      { s: 'ok', t: 'Z walki nie można uciec.' },
+      { s: 'todo', t: 'Mana: ile many ma postać na start walki, czy odnawia się co turę lub po walce?' },
+      { s: 'todo', t: 'Unik z „parzystości rzutu” (wspomniany przy Nawałnicy Strzał): jak działa unik przeciwnika i czy gracz też rzuca przy zwykłym ataku?' },
+      { s: 'todo', t: 'Czy na końcu gracz walczy z oboma bossami po kolei? („Aktualne HP przechodzi między bossami” przy Byczej Furii.)' },
+      { s: 'test', t: 'Skrót PR w umiejętnościach oznacza zwinność (ikona buta). Do potwierdzenia.' },
     ],
   },
   {
@@ -90,11 +94,77 @@ export const RULES = [
   {
     id: 'later', title: 'Do opisania później',
     items: [
-      { s: 'todo', t: 'Itemy: limit noszenia, znaczenie „–” na itemach, karty z X (np. 070 Odbicie z Lustra).' },
-      { s: 'todo', t: 'Monety: do czego służą i dlaczego każda strefa ma swoją.' },
+      { s: 'todo', t: 'Itemy: znaczenie „–” na itemach, karty z X (np. 070 Odbicie z Lustra), co gdy gracz ma już 5 itemów.' },
+      { s: 'todo', t: 'Monety: do czego służą, ile są warte (Ulrych liczy je w sztukach) i dlaczego każda strefa ma swoją kartę.' },
       { s: 'todo', t: 'Kielichy żywiołów: jak się je zdobywa.' },
       { s: 'todo', t: 'Walka z bossem: czy przebiega jak zwykła walka i którego z 2 bossów się spotyka.' },
       { s: 'todo', t: 'Karty ultimate.' },
+    ],
+  },
+]
+
+// Umiejętności postaci (z pliku skille.txt). Skróty: DPS = atak, HP = życie, PR = zwinność,
+// sufiks „p” = statystyka przeciwnika (DPSp, PRp, DMGp), K6 = rzut kostką.
+export const SKILL_LEGEND = [
+  ['DPS', 'atak postaci (z itemami)'],
+  ['HP', 'życie postaci (z itemami)'],
+  ['PR', 'zwinność postaci (z itemami)'],
+  ['DMG', 'zadane obrażenia'],
+  ['…p', 'statystyka przeciwnika, np. DPSp, PRp, DMGp'],
+  ['K6', 'rzut kostką; K6₁, K6₂ to osobne rzuty'],
+  ['C', 'monety Ulrycha użyte we wzorze (najwyżej 30)'],
+]
+
+export const SKILLS = [
+  {
+    card: 1, name: 'Legathus',
+    skills: [
+      { n: 'Rozcięcie', mana: 1, f: ['DMG = DPS + (2 × K6)'], d: ['Atak wzmocniony dwukrotnością wyrzuconych oczek.'] },
+      { n: 'Rozczłonkowanie', mana: 2, f: ['Nieparzysty: DMG = DPS × 2', 'Parzysty: DMG = DPS + 25'], d: ['Rzut K6 decyduje o rodzaju wzmocnienia.'] },
+      { n: 'Szarża', mana: 3, f: ['DMG = 2 × (DPS + HP + PR) + K6'], d: ['Wszystkie statystyki z itemami.', 'PR uwzględnia aktywny bonus Byczej Furii.'] },
+      { n: 'Wielka Uczta', mana: 4, f: ['Leczenie = (K6₁ + K6₂) × K6₃'], d: ['Trzy niezależne rzuty.', 'Leczy najwyżej do początkowego HP z itemami. Jeśli HP już przekracza ten limit, nie zostaje obniżone.', 'W turze użycia zadaje 0 DMG.'] },
+      { n: 'Bycza Furia', mana: 5, f: ['Rzut K6 = X', 'Nieparzysty: bonus PR = X + 5', 'Parzysty: bonus PR = X × 2', 'Nowe HP = min(aktualne HP × 2, początkowe HP × 2)', 'DMG = DPS'], d: ['W turze użycia dodatkowo jeden zwykły atak.', 'Bonus PR liczy się w pozostałych umiejętnościach.', 'Leczenie nie obniża HP, które już jest ponad limitem.', 'HP pozostałe po obrażeniach zostaje do końca walki.', 'Aktualne HP przechodzi między bossami.'] },
+    ],
+  },
+  {
+    card: 2, name: 'Epitafia',
+    skills: [
+      { n: 'Celny Strzał', mana: 1, f: ['DMG = DPS + K6 + PR'], d: [] },
+      { n: 'Grom z Nieba', mana: 2, f: ['DMG = DPS + HP + (PR × K6)'], d: [] },
+      { n: 'Napięcie Cięciwy', mana: 3, f: ['DMG = 2 × (DPS + HP + PR) + 9'], d: ['Suma statystyk z itemami.', 'Dodatkowe 9 to wyłącznie bazowy DPS Epitafii.', 'Bez rzutu kostką, obrażenia natychmiast.', 'Nie daje bonusu w następnej turze.'] },
+      { n: 'Nawałnica Strzał', mana: 4, f: ['DMG = 3 × (DPS + HP + PR)'], d: ['Bez rzutu kostką, obrażenia gwarantowane.', 'Przeciwnik nie wykonuje uniku wynikającego z parzystości rzutu.'] },
+      { n: 'Przebudzenie Instynktu', mana: 5, f: ['DMG = (DPS + HP + PR) × K6'], d: ['Cała suma statystyk mnożona przez wyrzucone oczka.'] },
+    ],
+  },
+  {
+    card: 3, name: 'Ulrych',
+    intro: ['Monety na start: 0. Portfel mieści najwyżej 60 monet.', 'C = min(posiadane monety, 30). Przy 47 monetach do wzorów bierze się 30.', 'Używanie umiejętności nie zużywa monet.'],
+    skills: [
+      { n: 'Żebrzące Uderzenie', mana: 1, f: ['DMG = DPS + (2 × K6) + C'], d: [] },
+      { n: 'Medytacja Włóczęgi', mana: 2, f: ['Leczenie = C + K6'], d: ['Leczy najwyżej do początkowego HP z itemami.', 'Nie zużywa monet.', 'W turze użycia zadaje 0 DMG.'] },
+      { n: 'Fortuna Włóczykija', mana: 3, f: ['Nieparzysty: nagroda pieniężna × 0', 'Parzysty: nagroda pieniężna × 2'], d: ['Rzut K6 wpływa na nagrodę pieniężną za wygraną w tej walce.', 'W turze użycia zadaje 0 DMG.', 'Efekt się nie kumuluje i nie wpływa na wcześniej posiadane monety.', 'Nadwyżka ponad 60 monet przepada.'] },
+      { n: 'Oddanie', mana: 4, f: ['Jedno uderzenie = DPS + HP + C', 'Nieparzysty: 3 uderzenia, razem (DPS + HP + C) × 3', 'Parzysty: 2 uderzenia, razem (DPS + HP + C) × 2'], d: ['Rzut K6 określa liczbę uderzeń. Każde zadaje pełne obrażenia.'] },
+      { n: 'Potęga z Zakonu', mana: 5, f: ['Rzut K6₁ nieparzysty: X = C × 3', 'Rzut K6₁ parzysty: X = C × 4', 'DMG = (X + HP) × K6₂'], d: ['Dwa niezależne rzuty.', 'Limit 30 monet obowiązuje przed mnożnikami.'] },
+    ],
+  },
+  {
+    card: 4, name: 'Azzymuth',
+    skills: [
+      { n: 'Determinacja Skupienia', mana: 1, f: ['Nieparzysty: DMG = DPS + (3 × K6)', 'Parzysty: DMG = DPS + (3 × PRp)'], d: ['Jeden rzut. Przy nieparzystym wyniku do wzoru bierze się ten sam rzut.'] },
+      { n: 'Bezwzględna Szybkość', mana: 2, f: ['DMG = DPS + (PRp + 1) × K6'], d: [] },
+      { n: 'Ostrze Pędu', mana: 3, f: ['DMG = (K6₁ × K6₂) + PRp + DPSp + DPS'], d: ['Dwa niezależne rzuty.'] },
+      { n: 'Technika Zwinności', mana: 4, f: ['Parzysty: nowe HP = 2 × początkowe HP z itemami', 'Nieparzysty: unik przed 2 kolejnymi atakami przeciwnika'], d: ['W turze użycia zadaje 0 DMG.', 'Wzrost HP się nie kumuluje; ponowne parzyste użycie przywraca tę samą podwojoną wartość.', 'Niezbite dodatkowe HP może przejść na jeden kolejny pojedynek.', 'Podczas uniku tylko zwykłe ataki (DMG = DPS), bez innych umiejętności.'] },
+      { n: 'Gonitwa Kling', mana: 5, f: ['DMG = (DPSp + PRp + DPS + HP + PR) × K6'], d: ['Własne PR = 1 + suma PR z itemów.'] },
+    ],
+  },
+  {
+    card: 5, name: 'Nox II',
+    skills: [
+      { n: 'Lwie Serce', mana: 1, f: ['Nieparzysty: DMG = DPS, otrzymane obrażenia = ⌊DMGp ÷ 2⌋', 'Parzysty: DMG = DPS × 2'], d: ['Nieparzysty: jeden zwykły atak i połowa obrażeń od przeciwnika (w dół).', 'Parzysty: dwa zwykłe uderzenia bez redukcji obrażeń.'] },
+      { n: 'Hartowana Zbroja', mana: 2, f: ['X = DPSp − (K6₁ × K6₂)', 'X > 0: Nox otrzymuje DMGp − X', 'X = 0: obie strony otrzymują 0', 'X < 0: przeciwnik zadaje sam sobie |X|, Nox nie otrzymuje nic'], d: ['Nox nie zadaje bezpośrednich obrażeń w turze użycia.'] },
+      { n: 'Wola Walki', mana: 3, f: ['DMG = HP × K6'], d: ['Początkowe HP z itemami.', 'Nie powoduje utraty własnego zdrowia.'] },
+      { n: 'Poświęcenie', mana: 4, f: ['DMG = (DPS × K6) + HP'], d: ['Początkowe HP z itemami.', 'Nie powoduje utraty własnego zdrowia.'] },
+      { n: 'Rycerskie Morale', mana: 5, f: ['DMG = ((DPS × K6₁) + K6₂ + HP) × 2'], d: ['Dwa niezależne rzuty.'] },
     ],
   },
 ]

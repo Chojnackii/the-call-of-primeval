@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { RULES, RULES_VERSION } from './rules'
+import { RULES, RULES_VERSION, SKILLS, SKILL_LEGEND } from './rules'
 
 const LABEL = { ok: 'Ustalone', todo: 'Do ustalenia', test: 'Do potwierdzenia' }
 
@@ -47,6 +47,29 @@ export default function Simulation({ onBack }) {
           </section>
         )
       })}
+      {!onlyTodo && (
+        <section className="panel">
+          <h2>Umiejętności postaci</h2>
+          <dl className="legend">
+            {SKILL_LEGEND.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+          {SKILLS.map(ch => (
+            <details key={ch.card} className="skillchar">
+              <summary>#{String(ch.card).padStart(3, '0')} {ch.name}</summary>
+              {ch.intro && <ul className="skillintro">{ch.intro.map((t, i) => <li key={i}>{t}</li>)}</ul>}
+              <ol className="skills">
+                {ch.skills.map((sk, i) => (
+                  <li key={i}>
+                    <div className="skhead"><b>{i + 1}. {sk.n}</b><span className="mana" title={`${sk.mana} many`}>{'●'.repeat(sk.mana)} {sk.mana} many</span></div>
+                    {sk.f.map((f, j) => <code key={j}>{f}</code>)}
+                    {sk.d.length > 0 && <ul>{sk.d.map((d, j) => <li key={j}>{d}</li>)}</ul>}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          ))}
+        </section>
+      )}
     </main>
   )
 }
