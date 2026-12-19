@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (6)'
+export const RULES_VERSION = '2026-12-19 (7)'
 
 export const RULES = [
   {
@@ -54,7 +54,6 @@ export const RULES = [
       { s: 'ok', t: 'Walka: dochodzi do walki, GM losuje moba.' },
       { s: 'ok', t: 'Item i moneta ze skrzyni oraz mob w walce pochodzą ze strefy, w której stoi gracz.' },
       { s: 'todo', t: 'Skąd biorą się eventy przy „Przejściu” (osobne karty czy wymyśla GM)?' },
-      { s: 'todo', t: 'Sklep: co można kupić, za co i po ile?' },
     ],
   },
   {
@@ -79,7 +78,26 @@ export const RULES = [
     ],
   },
   {
-    id: 'death', title: '7. Utrata życia',
+    id: 'money', title: '7. Monety i sklep',
+    items: [
+      { s: 'ok', t: 'Monety liczy się według stref. Karty monet (103–107) tylko je reprezentują.' },
+      { s: 'ok', t: 'Monety na start: Ulrych 0, pozostałe postacie po 2.' },
+      { s: 'ok', t: 'Limit monet: Ulrych 60, pozostałe postacie 40.' },
+      { s: 'ok', t: 'Źródła monet: skrzynia, nagroda za walkę, eventy i sprzedaż itemów.' },
+      { s: 'ok', t: 'Monety można stracić tylko przez event.' },
+      { s: 'ok', t: 'Wybór „item albo moneta” (skrzynia, nagroda za walkę): GM trzyma 2 odwrócone karty, item i monetę, a gracz wskazuje jedną.' },
+      { s: 'ok', t: 'Sklep sprzedaje tylko itemy: 5 kart odkrytych, 3 z obecnej strefy gracza i 2 z poprzedniej.' },
+      { s: 'ok', t: 'Cena itemu zależy od strefy.' },
+      { s: 'ok', t: 'W sklepie można sprzedawać itemy i wyjść bez kupowania.' },
+      { s: 'ok', t: 'Każdy gracz ma własną talię itemów i mobów.' },
+      { s: 'todo', t: 'Ile monet jest wart wylosowany „Moneta” z danej strefy (np. Alpha = 1, Omega = 5?).' },
+      { s: 'todo', t: 'Ceny kupna i sprzedaży itemów w każdej strefie.' },
+      { s: 'todo', t: 'Sklep w strefie Alpha: nie ma poprzedniej strefy, więc co jest zamiast 2 itemów z poprzedniej?' },
+      { s: 'todo', t: 'Talie gracza: czy zdobyty item znika z jego talii, a pokonany mob wraca do talii czy odpada?' },
+    ],
+  },
+  {
+    id: 'death', title: '8. Utrata życia',
     items: [
       { s: 'ok', t: 'Gdy postać straci całe życie, gracz zużywa jeden żeton życia i cofa się na pierwsze pole strefy, w której aktualnie stoi.' },
       { s: 'ok', t: 'Po zużyciu żetonu życie postaci wraca do pełna. Gracz nie traci niczego z ekwipunku.' },
@@ -87,7 +105,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'pvp', title: '8. Pojedynek graczy',
+    id: 'pvp', title: '9. Pojedynek graczy',
     items: [
       { s: 'ok', t: 'Pojedynek wybucha, gdy dwóch graczy stanie na tym samym polu.' },
       { s: 'todo', t: 'Mechanika pojedynku jest jeszcze niedopracowana.' },
@@ -96,8 +114,7 @@ export const RULES = [
   {
     id: 'later', title: 'Do opisania później',
     items: [
-      { s: 'todo', t: 'Itemy: znaczenie „–” na itemach, karty z X (np. 070 Odbicie z Lustra), co gdy gracz ma już 5 itemów.' },
-      { s: 'todo', t: 'Monety: do czego służą, ile są warte (Ulrych liczy je w sztukach) i dlaczego każda strefa ma swoją kartę.' },
+      { s: 'todo', t: 'Itemy: znaczenie „–” na itemach, karty z X (np. 070 Odbicie z Lustra), co gdy gracz ma już 5 itemów i zdobywa kolejny.' },
       { s: 'todo', t: 'Kielichy żywiołów: jak się je zdobywa.' },
       { s: 'todo', t: 'Karty ultimate.' },
     ],
