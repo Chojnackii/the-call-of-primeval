@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { RULES, RULES_VERSION } from './rules'
 
-const LABEL = { ok: 'Ustalone', todo: 'Do ustalenia', test: 'Do testu' }
+const LABEL = { ok: 'Ustalone', todo: 'Do ustalenia', test: 'Do potwierdzenia' }
 
 export default function Simulation({ onBack }) {
   const [onlyTodo, setOnlyTodo] = useState(false)
