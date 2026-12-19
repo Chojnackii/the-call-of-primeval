@@ -1,3 +1,4 @@
+import { TOTAL_CARDS } from './cardSpec'
 import { useEffect, useState } from 'react'
 import { zip } from 'fflate'
 import { supabase } from './supabase'
@@ -76,7 +77,7 @@ function StatsCsvPanel() {
       const m = l.match(/^\s*(\d+)\s*[,;]\s*(?:"(?:[^"]|"")*"|[^,;]*)\s*[,;]\s*([^,;]*)[,;]\s*([^,;]*)[,;]\s*([^,;]*)/)
       if (!m) return { bad: l }
       const [atk, hp, agi] = [val(m[2]), val(m[3]), val(m[4])]
-      return { id: Number(m[1]), atk, hp, agi, bad: [atk, hp, agi].includes(undefined) || m[1] < 1 || m[1] > 102 ? l : null }
+      return { id: Number(m[1]), atk, hp, agi, bad: [atk, hp, agi].includes(undefined) || m[1] < 1 || m[1] > TOTAL_CARDS ? l : null }
     })
     setRows(out)
   }

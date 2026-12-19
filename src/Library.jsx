@@ -13,8 +13,8 @@ import { useBackLayer } from './history'
 
 const pad = n => String(n).padStart(3, '0')
 const ZONE_TYPES = ['item', 'mob']
-const SECTION_LABEL = { item: 'Itemy', mob: 'Moby', boss: 'Bossy', ultimate: 'Karty ultimate', character: 'Postacie' }
-const TYPE_LETTER = { boss: 'B', ultimate: 'U', character: 'P' }
+const SECTION_LABEL = { item: 'Itemy', mob: 'Moby', boss: 'Bossy', ultimate: 'Karty ultimate', character: 'Postacie', coin: 'Monety', fate: 'Karty losu' }
+const TYPE_LETTER = { boss: 'B', ultimate: 'U', character: 'P', coin: 'M', fate: 'L' }
 
 // Oczekiwane liczby kart z rozpiski: { 'alpha|item': 15, ..., 'boss|': 2 }
 const EXPECTED = {}
@@ -151,7 +151,7 @@ export default function Library({ session, onAdd, onBackup }) {
     return () => { cancelled = true }
   }, [cards])
 
-  // 102 miejsca: każdy numer ma rozpiskę, a karta tylko jeśli już wgrana
+  // Wszystkie miejsca: każdy numer ma rozpiskę, a karta tylko jeśli już wgrana
   const slots = useMemo(() => {
     const byId = new Map((cards || []).map(c => [c.id, c]))
     return Array.from({ length: TOTAL_CARDS }, (_, i) => {
@@ -290,7 +290,7 @@ export default function Library({ session, onAdd, onBackup }) {
             <section className="panel empty">
               <h2>Brak kart</h2>
               <p className="muted">
-                Baza jest pusta. Poniżej widać wszystkie 102 miejsca z rozpiski;
+                Baza jest pusta. Poniżej widać wszystkie {TOTAL_CARDS} miejsca z rozpiski;
                 kolejny krok to dodawanie kart.
               </p>
             </section>
@@ -433,9 +433,9 @@ export default function Library({ session, onAdd, onBackup }) {
                     total={EXPECTED[`mob|${k}`]} color={z.color} />
                 </div>
               ))}
-              {['boss', 'ultimate'].map(t => (
+              {['boss', 'ultimate', 'coin', 'fate'].map(t => (
                 <div key={t} className="pgroup" style={{ '--c': colorOf(t) }}>
-                  <ProgressRow label={t === 'boss' ? 'Bossy' : 'Karty ultimate'}
+                  <ProgressRow label={SECTION_LABEL[t]}
                     have={counts[`${t}|`] || 0} total={EXPECTED[`${t}|`]} color={colorOf(t)} />
                 </div>
               ))}

@@ -1,4 +1,4 @@
-// Rozpiska kart 1-102: podpowiedź dla aplikacji (nie twarda reguła w bazie).
+// Rozpiska kart 1-111: podpowiedź dla aplikacji (nie twarda reguła w bazie).
 export const ZONES = {
   alpha:  { label: 'Alpha',  letter: 'α', color: '#8A9099' },
   theta:  { label: 'Theta',  letter: 'Θ', color: '#10A37F' },
@@ -13,6 +13,8 @@ export const TYPES = {
   boss:      { label: 'Boss',     color: '#6D28D9' },
   ultimate:  { label: 'Ultimate', color: '#B3122E' },
   character: { label: 'Postać' },
+  coin:      { label: 'Moneta',   color: '#B87333' },
+  fate:      { label: 'Los',      color: '#DB2777' },
 }
 
 // [od, do, rodzaj, strefa]
@@ -25,9 +27,11 @@ export const RANGES = [
   [89, 91, 'item', 'omega'],  [92, 95, 'mob', 'omega'],
   [96, 97, 'boss', null],
   [98, 102, 'ultimate', null],
+  [103, 107, 'coin', null],
+  [108, 111, 'fate', null],
 ]
 
-export const TOTAL_CARDS = 102
+export const TOTAL_CARDS = 111
 
 export function specForNumber(n) {
   const r = RANGES.find(([from, to]) => n >= from && n <= to)
@@ -40,7 +44,7 @@ export function colorOf(type, zone, accent) {
   if (zone && ZONES[zone]) return ZONES[zone].color
   if (type === 'character' && accent && HEX.test(accent)) return accent // każda postać ma własny kolor
   if (type === 'boss') return TYPES.boss.color
-  if (type === 'ultimate') return TYPES.ultimate.color
+  if (TYPES[type]?.color) return TYPES[type].color
   return '#9a9486'
 }
 
@@ -65,5 +69,5 @@ export function textColorOf(type, zone, accent) {
   if (type === 'boss') return '#A78BFA'
   if (type === 'ultimate') return '#F0607A'
   const c = colorOf(type, zone, accent)
-  return type === 'character' ? readable(c) : c
+  return type === 'character' || type === 'coin' || type === 'fate' ? readable(c) : c
 }
