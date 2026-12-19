@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (4)'
+export const RULES_VERSION = '2026-12-19 (5)'
 
 export const RULES = [
   {
@@ -29,7 +29,8 @@ export const RULES = [
       { s: 'ok', t: 'Kolejność przejścia: Alpha (lewa część) → Theta (dolny pas) → Lambda (prawa część) → Sigma (środek, przy lawie) → Omega (góra środka, przy czaszce). Pole 1 to start, pole 100 to pole bossa.' },
       { s: 'ok', t: 'Pole startowe nie daje karty losu.' },
       { s: 'ok', t: 'Ostatnie pole daje kartę losu, ale bez karty Walka, bo na tym polu jest boss.' },
-      { s: 'ok', t: 'Na ostatnim polu gracz najpierw wybiera kartę losu, a potem walczy z bossem.' },
+      { s: 'ok', t: 'Na ostatnim polu gracz najpierw wybiera kartę losu, a potem walczy z oboma bossami, jeden po drugim.' },
+      { s: 'todo', t: 'Między bossami: czy życie i mana się odnawiają? (Przy Byczej Furii jest „aktualne HP przechodzi między bossami”.) Którego bossa walczy się pierwszego?' },
       { s: 'ok', t: 'Przegrana z bossem to utrata życia: gracz zużywa żeton i cofa się na pierwsze pole strefy Omega (albo odpada, jeśli nie ma żetonów).' },
     ],
   },
@@ -70,10 +71,10 @@ export const RULES = [
       { s: 'ok', t: 'Wszystkie statystyki z itemów (atak, życie, zwinność) dodają się do postaci. Gracz może mieć najwyżej 5 itemów naraz.' },
       { s: 'ok', t: 'Po wygranej walce życie postaci odnawia się do pełna (wyjątki opisane w umiejętnościach, np. Technika Zwinności Azzymutha).' },
       { s: 'ok', t: 'Z walki nie można uciec.' },
-      { s: 'todo', t: 'Mana: ile many ma postać na start walki, czy odnawia się co turę lub po walce?' },
-      { s: 'todo', t: 'Unik z „parzystości rzutu” (wspomniany przy Nawałnicy Strzał): jak działa unik przeciwnika i czy gracz też rzuca przy zwykłym ataku?' },
-      { s: 'todo', t: 'Czy na końcu gracz walczy z oboma bossami po kolei? („Aktualne HP przechodzi między bossami” przy Byczej Furii.)' },
-      { s: 'test', t: 'Skrót PR w umiejętnościach oznacza zwinność (ikona buta). Do potwierdzenia.' },
+      { s: 'ok', t: 'Mana na start walki zależy od strefy: Alpha 1, Theta 3, Lambda 5, Sigma 7, Omega 8.' },
+      { s: 'ok', t: 'W trakcie walki odnawia się 1 mana na turę. Po walce mana uzupełnia się do pełna.' },
+      { s: 'todo', t: 'Czy mana w walce może urosnąć ponad wartość startową strefy (np. w Alpha po kilku turach 3 many)?' },
+      { s: 'ok', t: 'Zwykły atak nie wymaga rzutu kostką. Skrót PR w umiejętnościach to zwinność (ikona buta).' },
     ],
   },
   {
@@ -97,7 +98,6 @@ export const RULES = [
       { s: 'todo', t: 'Itemy: znaczenie „–” na itemach, karty z X (np. 070 Odbicie z Lustra), co gdy gracz ma już 5 itemów.' },
       { s: 'todo', t: 'Monety: do czego służą, ile są warte (Ulrych liczy je w sztukach) i dlaczego każda strefa ma swoją kartę.' },
       { s: 'todo', t: 'Kielichy żywiołów: jak się je zdobywa.' },
-      { s: 'todo', t: 'Walka z bossem: czy przebiega jak zwykła walka i którego z 2 bossów się spotyka.' },
       { s: 'todo', t: 'Karty ultimate.' },
     ],
   },
@@ -132,7 +132,7 @@ export const SKILLS = [
       { n: 'Celny Strzał', mana: 1, f: ['DMG = DPS + K6 + PR'], d: [] },
       { n: 'Grom z Nieba', mana: 2, f: ['DMG = DPS + HP + (PR × K6)'], d: [] },
       { n: 'Napięcie Cięciwy', mana: 3, f: ['DMG = 2 × (DPS + HP + PR) + 9'], d: ['Suma statystyk z itemami.', 'Dodatkowe 9 to wyłącznie bazowy DPS Epitafii.', 'Bez rzutu kostką, obrażenia natychmiast.', 'Nie daje bonusu w następnej turze.'] },
-      { n: 'Nawałnica Strzał', mana: 4, f: ['DMG = 3 × (DPS + HP + PR)'], d: ['Bez rzutu kostką, obrażenia gwarantowane.', 'Przeciwnik nie wykonuje uniku wynikającego z parzystości rzutu.'] },
+      { n: 'Nawałnica Strzał', mana: 4, f: ['DMG = 3 × (DPS + HP + PR)'], d: ['Bez rzutu kostką, obrażenia gwarantowane.'] },
       { n: 'Przebudzenie Instynktu', mana: 5, f: ['DMG = (DPS + HP + PR) × K6'], d: ['Cała suma statystyk mnożona przez wyrzucone oczka.'] },
     ],
   },
