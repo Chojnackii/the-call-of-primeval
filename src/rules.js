@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (2)'
+export const RULES_VERSION = '2026-12-19 (3)'
 
 export const RULES = [
   {
@@ -25,8 +25,8 @@ export const RULES = [
     id: 'board', title: '3. Plansza',
     items: [
       { s: 'ok', t: 'Plansza ma 5 stref, tak jak karty: Alpha, Theta, Lambda, Sigma i Omega.' },
-      { s: 'test', t: 'Liczba pól odczytana ze zdjęcia planszy: Alpha 30 (szare), Theta 25 (zielone), Lambda 20 (niebieskie), Sigma 15 (fioletowe), Omega 10 (żółte). Razem 100 pól.' },
-      { s: 'test', t: 'Kolejność przejścia: Alpha (lewa część) → Theta (dolny pas) → Lambda (prawa część) → Sigma (środek, przy lawie) → Omega (góra środka, przy czaszce). Pole 1 to start, pole 100 to pole bossa.' },
+      { s: 'ok', t: 'Liczba pól: Alpha 30 (szare), Theta 25 (zielone), Lambda 20 (niebieskie), Sigma 15 (fioletowe), Omega 10 (żółte). Razem 100 pól.' },
+      { s: 'ok', t: 'Kolejność przejścia: Alpha (lewa część) → Theta (dolny pas) → Lambda (prawa część) → Sigma (środek, przy lawie) → Omega (góra środka, przy czaszce). Pole 1 to start, pole 100 to pole bossa.' },
       { s: 'ok', t: 'Pole startowe nie daje karty losu.' },
       { s: 'ok', t: 'Ostatnie pole daje kartę losu, ale bez karty Walka, bo na tym polu jest boss.' },
       { s: 'ok', t: 'Na ostatnim polu gracz najpierw wybiera kartę losu, a potem walczy z bossem.' },
@@ -56,7 +56,24 @@ export const RULES = [
     ],
   },
   {
-    id: 'death', title: '6. Utrata życia',
+    id: 'combat', title: '6. Walka',
+    items: [
+      { s: 'ok', t: 'Walka jest turowa: strony wymieniają się atakami, aż ktoś straci całe życie.' },
+      { s: 'ok', t: 'Pierwszy atakuje ten, kto ma większą zwinność.' },
+      { s: 'ok', t: 'Wyjątek: Azzymuth (karta 004, zwinność „+1”) zawsze ma o 1 zwinności więcej od przeciwnika, więc zawsze atakuje pierwszy.' },
+      { s: 'ok', t: 'W swojej turze gracz wybiera zwykły atak albo atak umiejętnością.' },
+      { s: 'ok', t: 'Zwykły atak: atak postaci powiększony o ataki z itemów, odejmowany od życia przeciwnika.' },
+      { s: 'ok', t: 'Każdy mob ma atak (nie ma mobów bez ataku).' },
+      { s: 'ok', t: 'Nagroda za wygraną: gracz wybiera na ślepo item albo monetę.' },
+      { s: 'todo', t: 'Remis zwinności: kto atakuje pierwszy?' },
+      { s: 'todo', t: 'Atak umiejętnością: skąd się bierze (z karty postaci?), co robi i jak często można go użyć?' },
+      { s: 'todo', t: 'Itemy w walce: czy życie i zwinność z itemów też się dodają do postaci? Czy obowiązuje limit itemów?' },
+      { s: 'todo', t: 'Czy życie postaci odnawia się po wygranej walce, czy zostaje uszkodzone na kolejne pola?' },
+      { s: 'todo', t: 'Czy z walki można uciec?' },
+    ],
+  },
+  {
+    id: 'death', title: '7. Utrata życia',
     items: [
       { s: 'ok', t: 'Gdy postać straci całe życie, gracz zużywa jeden żeton życia i cofa się na pierwsze pole strefy, w której aktualnie stoi.' },
       { s: 'ok', t: 'Po zużyciu żetonu życie postaci wraca do pełna. Gracz nie traci niczego z ekwipunku.' },
@@ -64,7 +81,7 @@ export const RULES = [
     ],
   },
   {
-    id: 'pvp', title: '7. Pojedynek graczy',
+    id: 'pvp', title: '8. Pojedynek graczy',
     items: [
       { s: 'ok', t: 'Pojedynek wybucha, gdy dwóch graczy stanie na tym samym polu.' },
       { s: 'todo', t: 'Mechanika pojedynku jest jeszcze niedopracowana.' },
@@ -73,8 +90,7 @@ export const RULES = [
   {
     id: 'later', title: 'Do opisania później',
     items: [
-      { s: 'todo', t: 'Walka: kolejność ataków, obrażenia, rola zwinności, znaczenie „–”.' },
-      { s: 'todo', t: 'Itemy: zdobywanie, limit noszenia, sumowanie statystyk, „+1” i X.' },
+      { s: 'todo', t: 'Itemy: limit noszenia, znaczenie „–” na itemach, karty z X (np. 070 Odbicie z Lustra).' },
       { s: 'todo', t: 'Monety: do czego służą i dlaczego każda strefa ma swoją.' },
       { s: 'todo', t: 'Kielichy żywiołów: jak się je zdobywa.' },
       { s: 'todo', t: 'Walka z bossem: czy przebiega jak zwykła walka i którego z 2 bossów się spotyka.' },
