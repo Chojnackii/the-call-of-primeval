@@ -1,4 +1,4 @@
-// Rozpiska kart 1-111: podpowiedź dla aplikacji (nie twarda reguła w bazie).
+// Rozpiska kart 1-116: podpowiedź dla aplikacji (nie twarda reguła w bazie).
 export const ZONES = {
   alpha:  { label: 'Alpha',  letter: 'α', color: '#8A9099' },
   theta:  { label: 'Theta',  letter: 'Θ', color: '#10A37F' },
@@ -15,6 +15,7 @@ export const TYPES = {
   character: { label: 'Postać' },
   coin:      { label: 'Moneta',   color: '#B87333' },
   fate:      { label: 'Los',      color: '#8B5E34' },
+  chalice:   { label: 'Kielich',  color: '#7C4276' },
 }
 
 // [od, do, rodzaj, strefa]
@@ -29,9 +30,10 @@ export const RANGES = [
   [98, 102, 'ultimate', null],
   [103, 107, 'coin', null],
   [108, 111, 'fate', null],
+  [112, 116, 'chalice', null],
 ]
 
-export const TOTAL_CARDS = 111
+export const TOTAL_CARDS = 116
 
 export function specForNumber(n) {
   const r = RANGES.find(([from, to]) => n >= from && n <= to)
@@ -69,5 +71,5 @@ export function textColorOf(type, zone, accent) {
   if (type === 'boss') return '#A78BFA'
   if (type === 'ultimate') return '#F0607A'
   const c = colorOf(type, zone, accent)
-  return type === 'character' || type === 'coin' || type === 'fate' ? readable(c) : c
+  return type === 'character' || type === 'coin' || type === 'fate' || type === 'chalice' ? readable(c) : c
 }

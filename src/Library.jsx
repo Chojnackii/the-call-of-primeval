@@ -13,8 +13,8 @@ import { useBackLayer } from './history'
 
 const pad = n => String(n).padStart(3, '0')
 const ZONE_TYPES = ['item', 'mob']
-const SECTION_LABEL = { item: 'Itemy', mob: 'Moby', boss: 'Bossy', ultimate: 'Karty ultimate', character: 'Postacie', coin: 'Monety', fate: 'Karty losu' }
-const TYPE_LETTER = { boss: 'B', ultimate: 'U', character: 'P', coin: 'M', fate: 'L' }
+const SECTION_LABEL = { item: 'Itemy', mob: 'Moby', boss: 'Bossy', ultimate: 'Karty ultimate', character: 'Postacie', coin: 'Monety', fate: 'Karty losu', chalice: 'Kielichy żywiołów' }
+const TYPE_LETTER = { boss: 'B', ultimate: 'U', character: 'P', coin: 'M', fate: 'L', chalice: 'K' }
 
 // Oczekiwane liczby kart z rozpiski: { 'alpha|item': 15, ..., 'boss|': 2 }
 const EXPECTED = {}
@@ -433,7 +433,7 @@ export default function Library({ session, onAdd, onBackup }) {
                     total={EXPECTED[`mob|${k}`]} color={z.color} />
                 </div>
               ))}
-              {['boss', 'ultimate', 'coin', 'fate'].map(t => (
+              {['boss', 'ultimate', 'coin', 'fate', 'chalice'].map(t => (
                 <div key={t} className="pgroup" style={{ '--c': colorOf(t) }}>
                   <ProgressRow label={SECTION_LABEL[t]}
                     have={counts[`${t}|`] || 0} total={EXPECTED[`${t}|`]} color={colorOf(t)} />
