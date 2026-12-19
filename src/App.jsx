@@ -4,6 +4,7 @@ import Login from './Login.jsx'
 import Library from './Library.jsx'
 import AddCards from './AddCards.jsx'
 import Backup from './Backup.jsx'
+import Simulation from './Simulation.jsx'
 
 // Sesja zapisana na urządzeniu: pozwala przeglądać zapisane karty bez internetu
 function storedOfflineSession() {
@@ -61,5 +62,6 @@ export default function App() {
   if (!session) return <Login />
   if (view === 'add') return <AddCards session={session} onBack={back} />
   if (view === 'backup') return <Backup onBack={back} />
-  return <Library session={session} onAdd={() => go('add')} onBackup={() => go('backup')} />
+  if (view === 'sim') return <Simulation onBack={back} />
+  return <Library session={session} onAdd={() => go('add')} onBackup={() => go('backup')} onSim={() => go('sim')} />
 }
