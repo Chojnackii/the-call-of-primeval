@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19'
+export const RULES_VERSION = '2026-12-19 (2)'
 
 export const RULES = [
   {
@@ -29,6 +29,8 @@ export const RULES = [
       { s: 'test', t: 'Kolejność przejścia: Alpha (lewa część) → Theta (dolny pas) → Lambda (prawa część) → Sigma (środek, przy lawie) → Omega (góra środka, przy czaszce). Pole 1 to start, pole 100 to pole bossa.' },
       { s: 'ok', t: 'Pole startowe nie daje karty losu.' },
       { s: 'ok', t: 'Ostatnie pole daje kartę losu, ale bez karty Walka, bo na tym polu jest boss.' },
+      { s: 'ok', t: 'Na ostatnim polu gracz najpierw wybiera kartę losu, a potem walczy z bossem.' },
+      { s: 'ok', t: 'Przegrana z bossem to utrata życia: gracz zużywa żeton i cofa się na pierwsze pole strefy Omega (albo odpada, jeśli nie ma żetonów).' },
     ],
   },
   {
@@ -57,8 +59,8 @@ export const RULES = [
     id: 'death', title: '6. Utrata życia',
     items: [
       { s: 'ok', t: 'Gdy postać straci całe życie, gracz zużywa jeden żeton życia i cofa się na pierwsze pole strefy, w której aktualnie stoi.' },
-      { s: 'todo', t: 'Co się dzieje po zużyciu wszystkich 3 żetonów (gracz odpada z gry)?' },
-      { s: 'todo', t: 'Czy po zużyciu żetonu życie postaci wraca do pełna? Czy gracz traci itemy lub monety?' },
+      { s: 'ok', t: 'Po zużyciu żetonu życie postaci wraca do pełna. Gracz nie traci niczego z ekwipunku.' },
+      { s: 'ok', t: 'Gdy gracz straci całe życie i nie ma już żetonów, odpada z gry.' },
     ],
   },
   {
@@ -75,7 +77,7 @@ export const RULES = [
       { s: 'todo', t: 'Itemy: zdobywanie, limit noszenia, sumowanie statystyk, „+1” i X.' },
       { s: 'todo', t: 'Monety: do czego służą i dlaczego każda strefa ma swoją.' },
       { s: 'todo', t: 'Kielichy żywiołów: jak się je zdobywa.' },
-      { s: 'todo', t: 'Boss na ostatnim polu: jak przebiega walka z bossem i co, jeśli gracz przegra.' },
+      { s: 'todo', t: 'Walka z bossem: czy przebiega jak zwykła walka i którego z 2 bossów się spotyka.' },
       { s: 'todo', t: 'Karty ultimate.' },
     ],
   },
