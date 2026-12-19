@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (7)'
+export const RULES_VERSION = '2026-12-19 (8)'
 
 export const RULES = [
   {
@@ -90,10 +90,12 @@ export const RULES = [
       { s: 'ok', t: 'Cena itemu zależy od strefy.' },
       { s: 'ok', t: 'W sklepie można sprzedawać itemy i wyjść bez kupowania.' },
       { s: 'ok', t: 'Każdy gracz ma własną talię itemów i mobów.' },
-      { s: 'todo', t: 'Ile monet jest wart wylosowany „Moneta” z danej strefy (np. Alpha = 1, Omega = 5?).' },
-      { s: 'todo', t: 'Ceny kupna i sprzedaży itemów w każdej strefie.' },
-      { s: 'todo', t: 'Sklep w strefie Alpha: nie ma poprzedniej strefy, więc co jest zamiast 2 itemów z poprzedniej?' },
-      { s: 'todo', t: 'Talie gracza: czy zdobyty item znika z jego talii, a pokonany mob wraca do talii czy odpada?' },
+      { s: 'ok', t: 'Wartość monet (po walce / ze skrzyni): Alpha 2 / 4, Theta 3 / 6, Lambda 5 / 7, Sigma 8 / 9, Omega 14 / 15.' },
+      { s: 'ok', t: 'Cena itemu: Alpha 2, Theta 4, Lambda 7, Sigma 11, Omega 20. Item sprzedaje się za tyle samo, za ile się go kupuje.' },
+      { s: 'test', t: 'Item z poprzedniej strefy kosztuje według swojej strefy (np. w sklepie Theta item z Alpha kosztuje 2). Do potwierdzenia.' },
+      { s: 'ok', t: 'Sklep w strefie Alpha: 5 itemów z Alpha.' },
+      { s: 'ok', t: 'GM prowadzi 4 talie indywidualne, po jednej na gracza. Każda ma wszystkie itemy i moby.' },
+      { s: 'ok', t: 'Gracz zdobywa karty z własnej talii w trakcie gry. Pokonany mob odpada z talii gracza. Sprzedany item wraca do talii gracza.' },
     ],
   },
   {
