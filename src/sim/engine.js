@@ -32,6 +32,9 @@ export function defaultConfig() {
     mode: 'any',          // 'any' = wszyscy mają 10 questów, wygrywa dowolne `need`; 'draw' = każdy losuje `need` i musi wykonać wszystkie
     need: 5,
     questsEndGame: true,
+    events: true,         // eventy przy karcie „Przejście”
+    eventChance: 0.5,     // jak często GM losuje event (reszta: nic się nie dzieje)
+    players: 4,           // liczba graczy (wpływa na event 19)
     quests: Object.fromEntries(Object.entries(QUEST_DEFS).map(([k, d]) => [k, { on: true, ...d.p }])),
   }
 }
@@ -79,7 +82,7 @@ export function playOne(C, cid, cfg, R) {
     field: 1, tokens: 3, coins: cid === 3 ? 0 : 2, cap: cid === 3 ? 60 : 40, items: [],
     itemDeck: Object.fromEntries(ZONES.map(z => [z, range(ITEMS[z])])),
     mobDeck: Object.fromEntries(ZONES.map(z => [z, range(MOBS[z])])),
-    done: {}, turn: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0,
+    done: {}, turn: 0, skip: 0, back: 0, dbl: false, extra: false, forceFight: false, nextHpMinus: 0, events: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0,
   }
   const bAtk = num(C[cid].atk), bHp = num(C[cid].hp), bAgi = cid === 4 ? 1 : num(C[cid].agi)
   const sum = k => p.items.reduce((s, i) => s + num(C[i][k]), 0)
@@ -143,6 +146,7 @@ export function playOne(C, cid, cfg, R) {
     let [matk, mhp, magi] = mobStats(m)
     const DPS = atk(), HPm = maxhp(), PR = agi(), Cn = Math.min(p.coins, 30)
     let hp = hpIn ?? HPm, mana = manaIn ?? MANA0[zi]
+    if (hpIn == null && p.nextHpMinus) { hp = Math.max(1, hp - p.nextHpMinus); p.nextHpMinus = 0 }
     let fury = 0, dodge = 0, half = false, armor = false, turns = 0
     const used = new Set()
     const first = cid === 4 ? true : PR !== magi ? PR > magi : d6() >= 4
@@ -239,13 +243,79 @@ export function playOne(C, cid, cfg, R) {
     p.field = ZONE_FIELDS[zoneOf(p.field)][0]
     return true
   }
-  const end = how => ({ how, turn: p.turn, done: p.done, deaths: p.deaths, fights: p.fights })
+  const end = how => ({ how, turn: p.turn, done: p.done, deaths: p.deaths, fights: p.fights, events: p.events })
 
-  while (p.turn < 400) {
-    p.turn++
+  const tryGain = (i) => { if (i == null) return; gainItem(i) }
+  const randomItemAnyZone = (maxZone, notOwned) => {
+    const pool = []
+    for (let z = 0; z <= maxZone; z++) for (const i of p.itemDeck[ZONES[z]]) pool.push(i)
+    if (!pool.length) return null
+    const i = pool[Math.floor(R() * pool.length)]
+    const d = p.itemDeck[ITEM_ZONE[i]]; d.splice(d.indexOf(i), 1)
+    return i
+  }
+  const worstVal = () => (p.items.length < 5 ? -1 : Math.min(...p.items.map(i => itemValue(C, i))))
+
+  // Eventy (karta „Przejście”). Gracz podejmuje rozsądne decyzje.
+  const event = zi => {
+    p.events++
+    const e = 1 + Math.floor(R() * 20)
+    switch (e) {
+      case 1: if (R() < 0.5) addCoins(COIN_CHEST[ZONES[zi]]); break
+      case 2: if (agi() <= 5 && p.items.length) { const i = p.items[Math.floor(R() * p.items.length)]; p.items.splice(p.items.indexOf(i), 1); p.itemDeck[ITEM_ZONE[i]].push(i) } break
+      case 3: if (p.coins >= 1) { p.coins -= 1; p.extra = true } break
+      case 4: break                                        // grzyb ±5 pól: średnio zero, gracz nie je
+      case 5: if (p.items.length < 5) { p.skip++; if (R() < 0.5) tryGain(drawItem(zi)) } break
+      case 6: break                                        // zaraza działa na innych graczy
+      case 7: break                                        // gracz nie płaci rolnikowi
+      case 8: if (maxhp() >= 25) addCoins(5); break
+      case 9: if (!(agi() > 7 || atk() > 20)) p.skip++; break
+      case 10: break                                       // halucynacja bez skutków
+      case 11: {                                           // licytacja: gracz kupuje po cenie strefy, jeśli item jest lepszy
+        const i = randomItemAnyZone(3)
+        if (i != null) {
+          const price = PRICE[ITEM_ZONE[i]]
+          if (p.coins >= price && itemValue(C, i) > worstVal()) {
+            p.coins -= price
+            if (p.items.length >= 5) sell(p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b)), false)
+            gainItem(i)
+          } else p.itemDeck[ITEM_ZONE[i]].push(i)
+        }
+        break
+      }
+      case 12: shop(zi); break
+      case 13: if (maxhp() > 40 && agi() > 5) p.dbl = true; break
+      case 14: if (p.tokens < 3 && p.coins >= 10) { p.coins -= 10; p.tokens++ } break
+      case 15: {                                           // zjeść (powrót na początek strefy) albo 2 ruchy do tyłu
+        const start = ZONE_FIELDS[zi][0]
+        if (p.field - start <= 14) p.field = start; else p.back = 2
+        break
+      }
+      case 16: if (atk() <= 20) p.coins = Math.max(0, p.coins - 6); break
+      case 17: p.forceFight = true; break
+      case 18: if (p.items.includes(44)) p.skip += 3; break
+      case 19: if (R() < 1 / Math.max(1, cfg.players)) addCoins(5); break
+      case 20: {                                           // kradzież z posągu, jeśli item się opłaca
+        {
+          const i = randomItemAnyZone(3)
+          if (i != null) {
+            if (itemValue(C, i) > worstVal()) { gainItem(i); p.nextHpMinus = 5 }
+            else p.itemDeck[ITEM_ZONE[i]].push(i)
+          }
+        }
+        break
+      }
+    }
+  }
+
+  // Jeden ruch z rozpatrzeniem pola. Zwraca wynik gry albo null.
+  const step = () => {
     const oldZ = zoneOf(p.field)
-    let f = p.field + d6()
-    if (f > 100) f = 200 - f
+    let r = d6()
+    if (p.dbl) { r *= 2; p.dbl = false }
+    let f
+    if (p.back > 0) { p.back--; f = Math.max(1, p.field - r) }
+    else { f = p.field + r; if (f > 100) f = 200 - f }
     p.field = f
     const zi = zoneOf(f)
     if (zi > oldZ) {
@@ -255,10 +325,13 @@ export function playOne(C, cid, cfg, R) {
       p.zoneClean = true
       if (zi === Q.nietkniety.zone && p.tokens === 3) quest('nietkniety')
     }
+    if (f === 1) return null                               // pole startowe: brak karty losu
     const last = f === 100
-    const card = pick(last ? ['p', 's', 'c'] : ['p', 's', 'c', 'w'])
+    let card = pick(last ? ['p', 's', 'c'] : ['p', 's', 'c', 'w'])
+    if (p.forceFight && !last) { card = 'w'; p.forceFight = false }
     if (card === 's') shop(zi)
     else if (card === 'c') reward(zi, true)
+    else if (card === 'p') { if (cfg.events && R() < cfg.eventChance) event(zi) }
     else if (card === 'w') {
       const deck = p.mobDeck[ZONES[zi]]
       if (deck.length) {
@@ -281,6 +354,16 @@ export function playOne(C, cid, cfg, R) {
       if (!die()) return end('odpadł')
     }
     if (cfg.questsEndGame && finished()) return end('kielichy')
+    return null
+  }
+
+  while (p.turn < 400) {
+    p.turn++
+    if (p.skip > 0) { p.skip--; continue }
+    let r = step()
+    if (r) return r
+    let guard = 0
+    while (p.extra && guard++ < 5) { p.extra = false; r = step(); if (r) return r }
   }
   return end('limit')
 }
@@ -289,12 +372,12 @@ export function playOne(C, cid, cfg, R) {
 export function runMany(C, cid, cfg, n, seed, onProgress) {
   const R = rng(seed)
   const how = {}, turnsBy = {}, qCount = {}, qTurns = {}
-  let deaths = 0, fights = 0
+  let deaths = 0, fights = 0, events = 0
   for (let g = 0; g < n; g++) {
     const r = playOne(C, cid, cfg, R)
     how[r.how] = (how[r.how] || 0) + 1
     ;(turnsBy[r.how] ||= []).push(r.turn)
-    deaths += r.deaths; fights += r.fights
+    deaths += r.deaths; fights += r.fights; events += r.events
     for (const [q, t] of Object.entries(r.done)) { qCount[q] = (qCount[q] || 0) + 1; (qTurns[q] ||= []).push(t) }
     if (onProgress && g % 2000 === 1999) onProgress(g + 1)
   }
@@ -304,6 +387,6 @@ export function runMany(C, cid, cfg, n, seed, onProgress) {
     how: Object.fromEntries(Object.entries(how).map(([k, v]) => [k, v / n])),
     medTurn: Object.fromEntries(Object.entries(turnsBy).map(([k, v]) => [k, med(v)])),
     quests: Object.fromEntries(Object.keys(QUEST_DEFS).map(q => [q, { p: (qCount[q] || 0) / n, t: med(qTurns[q]) }])),
-    deaths: deaths / n, fights: fights / n,
+    deaths: deaths / n, fights: fights / n, events: events / n,
   }
 }
