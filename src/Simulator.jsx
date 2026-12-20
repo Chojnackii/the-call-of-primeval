@@ -70,7 +70,7 @@ export default function Simulator() {
           <select defaultValue="" disabled={busy} onChange={e => { if (e.target.value) setCfg(e.target.value === 'p' ? proposalConfig() : defaultConfig()); e.target.value = '' }}>
             <option value="">Wybierz…</option>
             <option value="d">Obecne questy (dowolne 5 z 10)</option>
-            <option value="p">Propozycja poprawek</option>
+            <option value="p">Propozycja balansu (65 / 30 / 5)</option>
           </select>
         </label>
         <label>Liczba graczy w grze
@@ -135,6 +135,31 @@ export default function Simulator() {
           </div>
         ))}
         <button className="ghost" disabled={busy} onClick={() => setCfg(defaultConfig())}>Przywróć domyślne</button>
+      </details>
+
+      <details className="qedit">
+        <summary>Statystyki postaci (zmiana tylko w symulacji){Object.keys(cfg.statOverrides || {}).length ? ' – zmienione' : ''}</summary>
+        {CHARS.map(([cid, name]) => (
+          <div key={cid} className="qrow">
+            <b>{name}</b>
+            <div className="qparams">
+              {[['atk', 'Atak'], ['hp', 'Życie'], ['agi', 'Zwinność']].map(([k, l]) => (
+                <label key={k}>{l}
+                  <input type="number" min="0" disabled={busy || cid === 4 && k === 'agi'}
+                    placeholder={cards?.[cid]?.[k] ?? ''} value={cfg.statOverrides?.[cid]?.[k] ?? ''}
+                    onChange={e => setCfg(c => {
+                      const o = { ...(c.statOverrides || {}) }
+                      o[cid] = { ...(o[cid] || {}), [k]: e.target.value }
+                      if (e.target.value === '') delete o[cid][k]
+                      if (!Object.keys(o[cid]).length) delete o[cid]
+                      return { ...c, statOverrides: o }
+                    })} />
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+        <p className="muted small">Puste pole = wartość z bazy (szara podpowiedź). Zmiany nie zapisują się w bazie.</p>
       </details>
 
       <div className="inline">

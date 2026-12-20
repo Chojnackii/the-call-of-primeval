@@ -35,20 +35,19 @@ export function defaultConfig() {
     events: true,         // eventy przy karcie „Przejście”
     eventChance: 0.5,     // jak często GM losuje event (reszta: nic się nie dzieje)
     players: 4,           // liczba graczy (wpływa na event 19)
+    statOverrides: {},    // zmiany statystyk postaci tylko w symulacji, np. { 3: { hp: '28' } }
     quests: Object.fromEntries(Object.entries(QUEST_DEFS).map(([k, d]) => [k, { on: true, ...d.p }])),
   }
 }
 
-// Propozycja poprawek questów (do zatwierdzenia)
+// Propozycja balansu (cel: bossowie 65%, kielichy 30%, odpadnięcie 5%) – do zatwierdzenia
 export function proposalConfig() {
   const c = defaultConfig()
   c.mode = 'draw'
-  Object.assign(c.quests.seria, { n: 4 })
-  Object.assign(c.quests.pogromca, { n: 2 })
-  Object.assign(c.quests.wytrwaly, { zone: 2 })
-  Object.assign(c.quests.bez, { zones: 2 })
-  Object.assign(c.quests.handlarz, { n: 4, auto: 0 })
-  Object.assign(c.quests.zbieracz, { n: 10 })
+  const q = { seria: { n: 6 }, pogromca: { n: 4, hp: 250 }, mistrz: { n: 4 }, wytrwaly: { turns: 7, zone: 3 },
+    nietkniety: { zone: 4 }, bez: { zones: 3 }, handlarz: { n: 3, auto: 0 }, danina: { coins: 20 }, zbieracz: { n: 10 }, wszech: { zones: 3 } }
+  for (const [k, v] of Object.entries(q)) Object.assign(c.quests[k], v)
+  c.statOverrides = { 3: { hp: '28' } }
   return c
 }
 
