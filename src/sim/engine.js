@@ -99,7 +99,7 @@ export function createPlayer(C, cid, cfg, R, game) {
     field: 1, tokens: 3, coins: cid === 3 ? 0 : 2, cap: cid === 3 ? 60 : 40, items: [],
     itemDeck: Object.fromEntries(ZONES.map(z => [z, range(ITEMS[z])])),
     mobDeck: Object.fromEntries(ZONES.map(z => [z, range(MOBS[z])])),
-    done: {}, turn: 0, goSecond: false, skip: 0, back: 0, dbl: false, extra: false, forceFight: false, nextHpMinus: 0, events: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0, bought: 0, invBought: 0, spent: 0, chestItems: 0, noSkillWins: 0, huntZones: new Set(),
+    done: {}, turn: 0, goSecond: false, skip: 0, back: 0, dbl: false, extra: false, forceFight: false, nextHpMinus: 0, nextMana: 0, ward: false, events: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0, bought: 0, invBought: 0, spent: 0, chestItems: 0, noSkillWins: 0, huntZones: new Set(),
   }
   const bAtk = num(C[cid].atk), bHp = num(C[cid].hp), bAgi = cid === 4 ? 1 : num(C[cid].agi)
   const sum = k => p.items.reduce((s, i) => s + num(C[i][k]), 0)
@@ -182,6 +182,7 @@ export function createPlayer(C, cid, cfg, R, game) {
     const DPS = atk(), HPm = maxhp(), PR = agi(), Cn = Math.min(p.coins, 30)
     let hp = hpIn ?? HPm, mana = manaIn ?? MANA0[zi]
     if (hpIn == null && p.nextHpMinus) { hp = Math.max(1, hp - p.nextHpMinus); p.nextHpMinus = 0 }
+    if (manaIn == null && p.nextMana) { mana += p.nextMana; p.nextMana = 0 }
     let fury = 0, dodge = 0, half = false, armor = false, turns = 0
     const used = new Set()
     let first = cid === 4 ? true : PR !== magi ? PR > magi : d6() >= 4
@@ -280,7 +281,8 @@ export function createPlayer(C, cid, cfg, R, game) {
     if (mobHp >= Q.pogromca.hp && ++p.big >= Q.pogromca.n) quest('pogromca')
   }
   const die = () => {
-    p.tokens--; p.deaths++; p.zoneClean = false
+    p.deaths++; p.zoneClean = false
+    if (p.ward) p.ward = false; else p.tokens--
     if (p.tokens < 0) return false
     p.field = ZONE_FIELDS[zoneOf(p.field)][0]
     return true
@@ -304,15 +306,15 @@ export function createPlayer(C, cid, cfg, R, game) {
     const e = 1 + Math.floor(R() * 20)
     switch (e) {
       case 1: if (R() < 0.5) addCoins(COIN_CHEST[ZONES[zi]]); break
-      case 2: if (agi() <= 5 && p.items.length) { const i = p.items[Math.floor(R() * p.items.length)]; p.items.splice(p.items.indexOf(i), 1); p.itemDeck[ITEM_ZONE[i]].push(i) } break
-      case 3: if (p.coins >= 1) { p.coins -= 1; p.extra = true } break
+      case 2: if (agi() < 5) { if (p.items.length) { const i = p.items[Math.floor(R() * p.items.length)]; p.items.splice(p.items.indexOf(i), 1); p.itemDeck[ITEM_ZONE[i]].push(i) } } else if (!p.items.length && p.itemDeck.alpha.includes(7)) { p.itemDeck.alpha.splice(p.itemDeck.alpha.indexOf(7), 1); gainItem(7) } break
+      case 3: if (p.coins >= 1) { p.coins -= 1; p.extra = true } break   // dodatkowy ruch bez karty losu
       case 4: break                                        // grzyb ±5 pól: średnio zero, gracz nie je
       case 5: if (p.items.length < 5) { p.skip++; if (R() < 0.5) tryGain(drawItem(zi)) } break
       case 6: for (const o of (game ? game.players.filter(o => o !== self && !o.out) : [])) if (Math.abs(o.p.field - p.field) <= 2) o.p.goSecond = true; break
       case 7: break                                        // gracz nie płaci rolnikowi
       case 8: if (maxhp() >= 25) addCoins(5); break
-      case 9: if (!(agi() > 7 || atk() > 20)) p.skip++; break
-      case 10: break                                       // halucynacja bez skutków
+      case 9: if (!(agi() >= 7 && atk() >= 20)) p.skip++; break
+      case 10: reward(zi, false); break                      // halucynacja: wygrana, nagroda jak za moba
       case 11: {                                           // licytacja: wszyscy gracze licytują
         const i = randomItemAnyZone(3)
         if (i == null) break
@@ -327,13 +329,13 @@ export function createPlayer(C, cid, cfg, R, game) {
       }
       case 12: shop(zi); break
       case 13: if (maxhp() > 40 && agi() > 5) p.dbl = true; break
-      case 14: if (p.tokens < 3 && p.coins >= 10) { p.coins -= 10; p.tokens++ } break
+      case 14: if (p.tokens < 3 && p.coins >= 10) { p.coins -= 10; p.tokens++ } else if (zi >= 3 && p.coins >= 5) { p.coins -= 5; p.nextMana = 1 } break
       case 15: {                                           // zjeść (powrót na początek strefy) albo 2 ruchy do tyłu
         const start = ZONE_FIELDS[zi][0]
         if (p.field - start <= 14) p.field = start; else p.back = 2
         break
       }
-      case 16: if (atk() <= 20) p.coins = Math.max(0, p.coins - 6); break
+      case 16: if (atk() < 20) p.coins = Math.max(0, p.coins - 6); break
       case 17: p.forceFight = true; for (const o of (game ? game.players.filter(o => o !== self && !o.out) : [])) o.p.forceFight = true; break
       case 18: if (p.items.includes(44)) p.skip += 3; break
       case 19: {                                           // wszyscy rzucają 2 kostkami, remis = rzut ponownie
@@ -347,13 +349,12 @@ export function createPlayer(C, cid, cfg, R, game) {
         pool[0].addCoins(5)
         break
       }
-      case 20: {                                           // kradzież z posągu, jeśli item się opłaca
-        {
-          const i = randomItemAnyZone(3)
-          if (i != null) {
-            if (itemValue(C, i) > worstVal()) { gainItem(i); p.nextHpMinus = 5 }
-            else p.itemDeck[ITEM_ZONE[i]].push(i)
-          }
+      case 20: {                                           // hołd = ochrona żetonu; kradzież, gdy ochrona już jest, a item się opłaca
+        if (!p.ward && p.coins >= 1) { p.coins -= 1; p.ward = true; break }
+        const i = randomItemAnyZone(3)
+        if (i != null) {
+          if (itemValue(C, i) > worstVal()) { gainItem(i); p.nextHpMinus = 5 }
+          else p.itemDeck[ITEM_ZONE[i]].push(i)
         }
         break
       }
@@ -361,7 +362,7 @@ export function createPlayer(C, cid, cfg, R, game) {
   }
 
   // Jeden ruch z rozpatrzeniem pola. Zwraca wynik gry albo null.
-  const step = () => {
+  const step = (noCard = false) => {
     const oldZ = zoneOf(p.field)
     let r = d6()
     if (p.dbl) { r *= 2; p.dbl = false }
@@ -379,8 +380,8 @@ export function createPlayer(C, cid, cfg, R, game) {
     }
     if (f === 1) return null                               // pole startowe: brak karty losu
     const last = f === 100
-    let card = pick(last ? ['p', 's', 'c'] : ['p', 's', 'c', 'w'])
-    if (p.forceFight && !last) { card = 'w'; p.forceFight = false }
+    let card = noCard ? null : pick(last ? ['p', 's', 'c'] : ['p', 's', 'c', 'w'])   // dodatkowy ruch: bez karty losu
+    if (p.forceFight && !last && card) { card = 'w'; p.forceFight = false }
     if (card === 's') shop(zi)
     else if (card === 'c') reward(zi, true)
     else if (card === 'p') { if (cfg.events && R() < cfg.eventChance) event(zi) }
@@ -416,7 +417,7 @@ export function createPlayer(C, cid, cfg, R, game) {
     let r = step()
     if (r) return r
     let guard = 0
-    while (p.extra && guard++ < 5) { p.extra = false; r = step(); if (r) return r }
+    while (p.extra && guard++ < 5) { p.extra = false; r = step(true); if (r) return r }
     return null
   }
   const self = {
