@@ -78,7 +78,7 @@ export default function Simulator() {
     <section className="panel simtool">
       <h2>Symulator</h2>
       <p className="muted small">
-        Rozgrywa wiele gier na 2–4 graczy z losowymi postaciami (bez pojedynków, bo ich mechanika nie jest gotowa) według zasad z tej strony
+        Rozgrywa wiele gier na 2–4 graczy z losowymi postaciami (z pojedynkami na rany, bez kart ultimate) według zasad z tej strony
         i aktualnych statystyk kart. Gracz gra prosto: wybiera najsilniejszą umiejętność, leczy się przy niskim życiu,
         kupuje najlepsze itemy i celowo dąży do swoich questów.
       </p>
@@ -118,6 +118,14 @@ export default function Simulator() {
             <option value={0}>Eventy wyłączone</option>
             {[0.25, 0.5, 0.75, 1].map(v => <option key={v} value={v}>{v * 100}%</option>)}
           </select>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={cfg.duels} disabled={busy} onChange={e => setCfg({ ...cfg, duels: e.target.checked })} />
+          Pojedynki graczy
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={cfg.duelTieAgi !== false} disabled={busy || !cfg.duels} onChange={e => setCfg({ ...cfg, duelTieAgi: e.target.checked })} />
+          Remis w pojedynku wygrywa wyższa zwinność (z itemami)
         </label>
         <label className="check">
           <input type="checkbox" checked={cfg.questsEndGame} disabled={busy}
@@ -215,6 +223,7 @@ export default function Simulator() {
               <div className="kpi"><span>Bez zwycięzcy</span><b>{pct(m.noWinner)}</b><small>gier: wszyscy gracze odpadli</small></div>
               <div className="kpi"><span>Odpadnięcie</span><b>{pct(m.outRate)}</b><small>szansa, że dany gracz odpadnie w grze</small></div>
               <div className="kpi"><span>Długość gry</span><b>{m.medRound}</b><small>rund trwa typowa gra</small></div>
+              <div className="kpi"><span>Pojedynki</span><b>{(m.duelsPerGame || 0).toFixed(1).replace('.', ',')}</b><small>pojedynków na grę (średnio)</small></div>
             </div>
 
             <h3>Postacie</h3>

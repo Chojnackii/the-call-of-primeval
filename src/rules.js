@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-20 (4)'
+export const RULES_VERSION = '2026-12-20 (6)'
 
 export const RULES = [
   {
@@ -126,7 +126,7 @@ export const RULES = [
       { s: 'ok', t: 'Niewylosowane questy nie biorą udziału w grze.' },
       { s: 'ok', t: 'Questy można wykonać w dowolnym momencie gry, bez przywiązania do strefy. Liczą się tylko zdarzenia po wylosowaniu questa.' },
       { s: 'ok', t: 'GM śledzi postęp questów. Po spełnieniu warunku gracz od razu dostaje kielich, a quest zostaje zaliczony na stałe.' },
-      { s: 'todo', t: 'Czy gracze widzą nawzajem swoje questy, czy są tajne?' },
+      { s: 'ok', t: 'Questy są jawne: gracze widzą nawzajem swoje questy.' },
     ],
   },
   {
@@ -162,27 +162,27 @@ export const RULES = [
   {
     id: 'quests', title: '10. Pula questów (20, po strojeniu na prawdziwych danych)',
     items: [
-      { s: 'ok', t: 'Skład puli i przydział do poziomów zatwierdzone. Wartości dobrane symulacją (do zatwierdzenia).' },
-      { s: 'test', t: 'Łatwy · Handlarz: Sprzedaj 5 itemów w sklepie (automatyczna sprzedaż się nie liczy).' },
-      { s: 'test', t: 'Łatwy · Zbieracz: Zdobądź łącznie 12 itemów z dowolnego źródła.' },
-      { s: 'test', t: 'Łatwy · Wszechstronny: Miej naraz itemy z 3 różnych stref.' },
-      { s: 'test', t: 'Łatwy · Danina: Oddaj GM-owi 25 monet naraz.' },
-      { s: 'test', t: 'Łatwy · Seria zwycięstw: Wygraj 5 walk z rzędu. Przegrana zeruje licznik.' },
-      { s: 'test', t: 'Łatwy · Kupiec: Kup łącznie 7 itemów w sklepach.' },
-      { s: 'test', t: 'Łatwy · Poszukiwacz skarbów: Zdobądź ze skrzyń łącznie 3 itemy.' },
-      { s: 'test', t: 'Łatwy · Próba siły: Wygraj walkę bez użycia umiejętności, od strefy Theta.' },
-      { s: 'test', t: 'Łatwy · Myśliwy stref: Pokonaj moba w 4 różnych strefach.' },
-      { s: 'test', t: 'Łatwy · Skarbnik: Miej naraz 30 monet.' },
-      { s: 'test', t: 'Łatwy · Na włosku: Wygraj walkę, mając na koniec najwyżej 10 życia.' },
-      { s: 'test', t: 'Łatwy · Kolekcjoner strefy: Miej naraz 4 itemy z tej samej strefy.' },
-      { s: 'test', t: 'Średni · Mistrz umiejętności: W jednej walce użyj 3 różnych umiejętności.' },
-      { s: 'test', t: 'Średni · Bez potknięcia: Przejdź 3 strefy z rzędu (od Thety) bez zużycia żetonu życia.' },
-      { s: 'test', t: 'Średni · Bogacz: Miej naraz 40 monet.' },
-      { s: 'test', t: 'Średni · Nietknięty: Wejdź do strefy Omega, mając wszystkie 3 żetony życia.' },
-      { s: 'test', t: 'Trudny · Pogromca: Pokonaj 5 mobów, z których każdy ma co najmniej 150 życia.' },
-      { s: 'test', t: 'Trudny · Wytrwały: Wygraj walkę trwającą co najmniej 5 tur w strefie Omega.' },
-      { s: 'test', t: 'Trudny · Inwestor: Kup 3 itemy ze strefy Omega.' },
-      { s: 'test', t: 'Trudny · Mecenas: Wydaj łącznie 100 monet w sklepach i na licytacjach.' },
+      { s: 'ok', t: 'Skład puli, przydział do poziomów i wartości zatwierdzone (dobrane symulacją).' },
+      { s: 'ok', t: 'Łatwy · Handlarz: Sprzedaj 5 itemów w sklepie (automatyczna sprzedaż się nie liczy).' },
+      { s: 'ok', t: 'Łatwy · Zbieracz: Zdobądź łącznie 12 itemów z dowolnego źródła.' },
+      { s: 'ok', t: 'Łatwy · Wszechstronny: Miej naraz itemy z 3 różnych stref.' },
+      { s: 'ok', t: 'Łatwy · Danina: Oddaj GM-owi 25 monet naraz.' },
+      { s: 'ok', t: 'Łatwy · Seria zwycięstw: Wygraj 5 walk z rzędu. Przegrana zeruje licznik.' },
+      { s: 'ok', t: 'Łatwy · Kupiec: Kup łącznie 7 itemów w sklepach.' },
+      { s: 'ok', t: 'Łatwy · Poszukiwacz skarbów: Zdobądź ze skrzyń łącznie 3 itemy.' },
+      { s: 'ok', t: 'Łatwy · Próba siły: Wygraj walkę bez użycia umiejętności, od strefy Theta.' },
+      { s: 'ok', t: 'Łatwy · Myśliwy stref: Pokonaj moba w 4 różnych strefach.' },
+      { s: 'ok', t: 'Łatwy · Skarbnik: Miej naraz 30 monet.' },
+      { s: 'ok', t: 'Łatwy · Na włosku: Wygraj walkę, mając na koniec najwyżej 10 życia.' },
+      { s: 'ok', t: 'Łatwy · Kolekcjoner strefy: Miej naraz 4 itemy z tej samej strefy.' },
+      { s: 'ok', t: 'Średni · Mistrz umiejętności: W jednej walce użyj 3 różnych umiejętności.' },
+      { s: 'ok', t: 'Średni · Bez potknięcia: Przejdź 3 strefy z rzędu (od Thety) bez zużycia żetonu życia.' },
+      { s: 'ok', t: 'Średni · Bogacz: Miej naraz 40 monet.' },
+      { s: 'ok', t: 'Średni · Nietknięty: Wejdź do strefy Omega, mając wszystkie 3 żetony życia.' },
+      { s: 'ok', t: 'Trudny · Pogromca: Pokonaj 5 mobów, z których każdy ma co najmniej 150 życia.' },
+      { s: 'ok', t: 'Trudny · Wytrwały: Wygraj walkę trwającą co najmniej 5 tur w strefie Omega.' },
+      { s: 'ok', t: 'Trudny · Inwestor: Kup 3 itemy ze strefy Omega.' },
+      { s: 'ok', t: 'Trudny · Mecenas: Wydaj łącznie 100 monet w sklepach i na licytacjach.' },
     ],
   },
   {
@@ -208,10 +208,18 @@ export const RULES = [
     ],
   },
   {
-    id: 'pvp', title: '12. Pojedynek graczy',
+    id: 'pvp', title: '12. Pojedynek graczy (na rany)',
     items: [
-      { s: 'ok', t: 'Pojedynek wybucha, gdy dwóch graczy stanie na tym samym polu.' },
-      { s: 'todo', t: 'Mechanika pojedynku jest jeszcze niedopracowana.' },
+      { s: 'ok', t: 'Pojedynek wybucha, gdy gracz stanie na polu zajętym przez innego gracza.' },
+      { s: 'ok', t: 'W pojedynku nie liczą się atak ani życie (ani z itemów); itemy liczą się tylko przy zwinności rozstrzygającej remis. Obaj gracze w każdej rundzie rzucają jednocześnie k6; wyższy wynik zadaje przeciwnikowi 1 ranę.' },
+      { s: 'ok', t: 'Remis w rundzie wygrywa gracz z wyższą zwinnością, liczoną razem z itemami (Azzymuth zawsze o 1 wyższą). Przy równej zwinności rzucają ponownie.' },
+      { s: 'ok', t: 'Wygrywa gracz, który pierwszy zada 3 rany.' },
+      { s: 'ok', t: 'Zwycięzca zabiera przegranemu 1 item albo do 10 monet. Item może zatrzymać albo od razu sprzedać (jak przy automatycznej sprzedaży).' },
+      { s: 'ok', t: 'Przegrany nie traci żetonu życia i nie cofa się.' },
+      { s: 'ok', t: 'Pojedynek nie liczy się do questów.' },
+      { s: 'ok', t: 'Gdy na polu stoi kilku graczy, dochodzący wybiera, z kim walczy.' },
+      { s: 'ok', t: 'Na polu startowym i na polu 100 nie ma pojedynków.' },
+      { s: 'ok', t: 'Pojedynek odbywa się przed kartą losu.' },
     ],
   },
   {
