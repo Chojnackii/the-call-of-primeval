@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import GameReplay from './GameReplay.jsx'
 import { QUEST_DEFS, TIERS, defaultConfig, initialConfig, ZONE_LABEL, ULT_NAMES, ULT_FROM } from './sim/engine'
 
 const CHARS = [[1, 'Legathus'], [2, 'Epitafia'], [3, 'Ulrych'], [4, 'Azzymuth'], [5, 'Nox II']]
@@ -45,7 +46,7 @@ export default function Simulator() {
       const list = !error && data?.length ? data : loadCards()
       if (!alive) return
       if (!list?.length) return setErr('Brak danych kart. Otwórz najpierw bibliotekę z internetem.')
-      setCards(Object.fromEntries(list.map(c => [c.id, { atk: c.atk, hp: c.hp, agi: c.agi }])))
+      setCards(Object.fromEntries(list.map(c => [c.id, { name: c.name, atk: c.atk, hp: c.hp, agi: c.agi }])))
     })
     return () => { alive = false; worker.current?.terminate() }
   }, [])
@@ -282,6 +283,8 @@ export default function Simulator() {
           </div>
         )
       })()}
+
+      <GameReplay cards={cards} cfg={cfg} />
     </section>
   )
 }
