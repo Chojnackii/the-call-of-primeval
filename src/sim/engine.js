@@ -39,7 +39,7 @@ export const QUEST_DEFS = {
 }
 
 // Ustawienia po strojeniu (nadpisywane po symulacjach)
-export const TUNED = {"handlarz": {"n": 5}, "zbieracz": {"n": 12}, "wszech": {"zones": 3}, "danina": {"coins": 20}, "seria": {"n": 5}, "kupiec": {"n": 7}, "poszuk": {"n": 2}, "proba": {"n": 1, "zone": 1}, "mysliwy": {"zones": 3}, "skarbnik": {"coins": 25}, "wlosek": {"hp": 10}, "kolekcj": {"n": 5}, "mistrz": {"n": 3}, "bez": {"zones": 2}, "bogacz": {"coins": 40}, "nietkniety": {"zone": 4, "tier": "medium"}, "pogromca": {"n": 4, "hp": 150, "tier": "hard"}, "wytrwaly": {"turns": 8, "zone": 3}, "inwestor": {"n": 2}, "mecenas": {"coins": 110}}
+export const TUNED = {"handlarz": {"n": 5}, "zbieracz": {"n": 12}, "wszech": {"zones": 3}, "danina": {"coins": 25}, "seria": {"n": 5}, "kupiec": {"n": 7}, "poszuk": {"n": 3}, "proba": {"n": 1, "zone": 1}, "mysliwy": {"zones": 4}, "skarbnik": {"coins": 30}, "wlosek": {"hp": 10}, "kolekcj": {"n": 4}, "mistrz": {"n": 3}, "bez": {"zones": 3}, "bogacz": {"coins": 40}, "nietkniety": {"zone": 4, "tier": "medium"}, "pogromca": {"n": 5, "hp": 150, "tier": "hard"}, "wytrwaly": {"turns": 5, "zone": 4}, "inwestor": {"n": 3}, "mecenas": {"coins": 100}}
 
 export function defaultConfig() {
   return {
@@ -465,6 +465,10 @@ export function playGame(C, chars, cfg, R) {
   return { results: res, round: 400, winner: null, order }
 }
 
+// Histogram tur (stała pamięć niezależnie od liczby gier)
+const hist = () => ({ c: new Uint32Array(402), n: 0, push(t) { this.c[Math.min(401, Math.max(0, t))]++; this.n++ } })
+const medH = h => { if (!h?.n) return null; let k = h.n >> 1; for (let i = 0; i < h.c.length; i++) { if (k < h.c[i]) return i; k -= h.c[i] } return null }
+
 // Zbiorcze statystyki dla jednej postaci
 export function runMany(C, cid, cfg, n, seed, onProgress) {
   const R = rng(seed)
@@ -473,12 +477,12 @@ export function runMany(C, cid, cfg, n, seed, onProgress) {
   for (let g = 0; g < n; g++) {
     const r = playOne(C, cid, cfg, R)
     how[r.how] = (how[r.how] || 0) + 1
-    ;(turnsBy[r.how] ||= []).push(r.turn)
+    ;(turnsBy[r.how] ||= hist()).push(r.turn)
     deaths += r.deaths; fights += r.fights; events += r.events
-    for (const [q, t] of Object.entries(r.done)) { qCount[q] = (qCount[q] || 0) + 1; (qTurns[q] ||= []).push(t) }
+    for (const [q, t] of Object.entries(r.done)) { qCount[q] = (qCount[q] || 0) + 1; (qTurns[q] ||= hist()).push(t) }
     if (onProgress && g % 2000 === 1999) onProgress(g + 1)
   }
-  const med = a => { if (!a?.length) return null; const s = Int32Array.from(a).sort(); return s[s.length >> 1] }
+  const med = medH
   return {
     n,
     how: Object.fromEntries(Object.entries(how).map(([k, v]) => [k, v / n])),
@@ -493,8 +497,8 @@ export function runMulti(C, cfg, n, seed, onProgress, pool = [1, 2, 3, 4, 5]) {
   const R = rng(seed)
   const k = Math.min(cfg.players, pool.length)
   const agg = Object.fromEntries(pool.map(c => [c, { games: 0, how: {}, turnsBy: {}, qCount: {}, qTurns: {}, deaths: 0, fights: 0, events: 0, seatWins: Array(k).fill(0), seatGames: Array(k).fill(0) }]))
-  const rounds = []; let noWinner = 0
-  const qs = Object.fromEntries(Object.keys(QUEST_DEFS).map(q => [q, { drawn: 0, done: 0, turns: [] }]))
+  const rounds = hist(); let noWinner = 0
+  const qs = Object.fromEntries(Object.keys(QUEST_DEFS).map(q => [q, { drawn: 0, done: 0, turns: hist() }]))
   let bossWins = 0, kielWins = 0, outCount = 0, playerCount = 0
   for (let g = 0; g < n; g++) {
     const chars = shuffle(pool, R).slice(0, k)
@@ -509,13 +513,13 @@ export function runMulti(C, cfg, n, seed, onProgress, pool = [1, 2, 3, 4, 5]) {
       for (const q of r.need || []) { qs[q].drawn++; if (q in r.done) { qs[q].done++; qs[q].turns.push(r.done[q]) } }
       const a = agg[cid]; a.games++
       a.how[r.how] = (a.how[r.how] || 0) + 1
-      ;(a.turnsBy[r.how] ||= []).push(r.turn)
+      ;(a.turnsBy[r.how] ||= hist()).push(r.turn)
       a.deaths += r.deaths; a.fights += r.fights; a.events += r.events || 0
-      for (const [q, t] of Object.entries(r.done)) { a.qCount[q] = (a.qCount[q] || 0) + 1; (a.qTurns[q] ||= []).push(t) }
+      for (const [q, t] of Object.entries(r.done)) { a.qCount[q] = (a.qCount[q] || 0) + 1; (a.qTurns[q] ||= hist()).push(t) }
     }
     if (onProgress && g % 1000 === 999) onProgress(g + 1)
   }
-  const med = a => { if (!a?.length) return null; const s = Int32Array.from(a).sort(); return s[s.length >> 1] }
+  const med = medH
   const out = {}
   for (const [cid, a] of Object.entries(agg)) {
     const m = a.games || 1

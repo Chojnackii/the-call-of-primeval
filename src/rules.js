@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-20 (3)'
+export const RULES_VERSION = '2026-12-20 (4)'
 
 export const RULES = [
   {
@@ -160,29 +160,29 @@ export const RULES = [
     ],
   },
   {
-    id: 'quests', title: '10. Pula questów (20, po strojeniu)',
+    id: 'quests', title: '10. Pula questów (20, po strojeniu na prawdziwych danych)',
     items: [
       { s: 'ok', t: 'Skład puli i przydział do poziomów zatwierdzone. Wartości dobrane symulacją (do zatwierdzenia).' },
       { s: 'test', t: 'Łatwy · Handlarz: Sprzedaj 5 itemów w sklepie (automatyczna sprzedaż się nie liczy).' },
       { s: 'test', t: 'Łatwy · Zbieracz: Zdobądź łącznie 12 itemów z dowolnego źródła.' },
       { s: 'test', t: 'Łatwy · Wszechstronny: Miej naraz itemy z 3 różnych stref.' },
-      { s: 'test', t: 'Łatwy · Danina: Oddaj GM-owi 20 monet naraz.' },
+      { s: 'test', t: 'Łatwy · Danina: Oddaj GM-owi 25 monet naraz.' },
       { s: 'test', t: 'Łatwy · Seria zwycięstw: Wygraj 5 walk z rzędu. Przegrana zeruje licznik.' },
       { s: 'test', t: 'Łatwy · Kupiec: Kup łącznie 7 itemów w sklepach.' },
-      { s: 'test', t: 'Łatwy · Poszukiwacz skarbów: Zdobądź ze skrzyń łącznie 2 itemy.' },
+      { s: 'test', t: 'Łatwy · Poszukiwacz skarbów: Zdobądź ze skrzyń łącznie 3 itemy.' },
       { s: 'test', t: 'Łatwy · Próba siły: Wygraj walkę bez użycia umiejętności, od strefy Theta.' },
-      { s: 'test', t: 'Łatwy · Myśliwy stref: Pokonaj moba w 3 różnych strefach.' },
-      { s: 'test', t: 'Łatwy · Skarbnik: Miej naraz 25 monet.' },
+      { s: 'test', t: 'Łatwy · Myśliwy stref: Pokonaj moba w 4 różnych strefach.' },
+      { s: 'test', t: 'Łatwy · Skarbnik: Miej naraz 30 monet.' },
       { s: 'test', t: 'Łatwy · Na włosku: Wygraj walkę, mając na koniec najwyżej 10 życia.' },
-      { s: 'test', t: 'Łatwy · Kolekcjoner strefy: Miej naraz 5 itemów z tej samej strefy.' },
+      { s: 'test', t: 'Łatwy · Kolekcjoner strefy: Miej naraz 4 itemy z tej samej strefy.' },
       { s: 'test', t: 'Średni · Mistrz umiejętności: W jednej walce użyj 3 różnych umiejętności.' },
-      { s: 'test', t: 'Średni · Bez potknięcia: Przejdź 2 strefy z rzędu (od Thety) bez zużycia żetonu życia.' },
+      { s: 'test', t: 'Średni · Bez potknięcia: Przejdź 3 strefy z rzędu (od Thety) bez zużycia żetonu życia.' },
       { s: 'test', t: 'Średni · Bogacz: Miej naraz 40 monet.' },
       { s: 'test', t: 'Średni · Nietknięty: Wejdź do strefy Omega, mając wszystkie 3 żetony życia.' },
-      { s: 'test', t: 'Trudny · Pogromca: Pokonaj 4 moby, z których każdy ma co najmniej 150 życia.' },
-      { s: 'test', t: 'Trudny · Wytrwały: Wygraj walkę trwającą co najmniej 8 tur, od strefy Sigma.' },
-      { s: 'test', t: 'Trudny · Inwestor: Kup 2 itemy ze strefy Omega.' },
-      { s: 'test', t: 'Trudny · Mecenas: Wydaj łącznie 110 monet w sklepach i na licytacjach.' },
+      { s: 'test', t: 'Trudny · Pogromca: Pokonaj 5 mobów, z których każdy ma co najmniej 150 życia.' },
+      { s: 'test', t: 'Trudny · Wytrwały: Wygraj walkę trwającą co najmniej 5 tur w strefie Omega.' },
+      { s: 'test', t: 'Trudny · Inwestor: Kup 3 itemy ze strefy Omega.' },
+      { s: 'test', t: 'Trudny · Mecenas: Wydaj łącznie 100 monet w sklepach i na licytacjach.' },
     ],
   },
   {

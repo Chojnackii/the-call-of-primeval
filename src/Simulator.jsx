@@ -4,6 +4,7 @@ import { QUEST_DEFS, TIERS, defaultConfig, initialConfig, ZONE_LABEL } from './s
 
 const CHARS = [[1, 'Legathus'], [2, 'Epitafia'], [3, 'Ulrych'], [4, 'Azzymuth'], [5, 'Nox II']]
 const HOW = { kielichy: 'Kielichy', boss: 'Bossowie', przegrana: 'Wygrał ktoś inny', 'odpadł': 'Odpada', limit: 'Limit tur' }
+const fmtTime = s => (s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : s >= 60 ? `${Math.round(s / 60)} min` : `${Math.round(s)} s`)
 const pct = v => `${((v || 0) * 100).toFixed(1).replace('.', ',')}%`
 const FIELDS = {
   kupiec: [['n', 'kupionych']], poszuk: [['n', 'itemów ze skrzyń']], proba: [['n', 'wygranych'], ['zone', 'od strefy', 'zone']],
@@ -26,6 +27,8 @@ export default function Simulator() {
   const [cards, setCards] = useState(null)
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [eta, setEta] = useState(null)
+  const started = useRef(0)
   const [res, setRes] = useState(null)
   const [err, setErr] = useState('')
   const worker = useRef()
@@ -52,12 +55,12 @@ export default function Simulator() {
   function run() {
     const missing = [1, 2, 3, 4, 5, 96, 97].filter(i => !cards[i])
     if (missing.length) return setErr(`Brakuje kart: ${missing.join(', ')}.`)
-    setErr(''); setRes(null); setBusy(true); setProgress(0)
+    setErr(''); setRes(null); setBusy(true); setProgress(0); setEta(null); started.current = Date.now()
     worker.current?.terminate()
     const w = new Worker(new URL('./sim/worker.js', import.meta.url), { type: 'module' })
     worker.current = w
     w.onmessage = e => {
-      if (e.data.progress != null) setProgress(e.data.progress)
+      if (e.data.progress != null) { setProgress(e.data.progress); const el = (Date.now() - started.current) / 1000; if (e.data.progress > 0.01) setEta(el / e.data.progress - el) }
       if (e.data.results) {
         setRes({ r: e.data.results, multi: e.data.multi, n, cfg }); setBusy(false); w.terminate()
         supabase.rpc('add_sim_run', { g: n * (cfg.players > 1 ? 1 : 5) }).then(({ data, error }) => {
@@ -95,7 +98,7 @@ export default function Simulator() {
         </label>
         <label>{cfg.players > 1 ? 'Liczba gier' : 'Liczba gier na postać'}
           <select value={n} onChange={e => setN(+e.target.value)} disabled={busy}>
-            {[1000, 10000, 50000, 100000].map(v => <option key={v} value={v}>{v.toLocaleString('pl-PL')}</option>)}
+            {[1000, 10000, 50000, 100000, 1000000, 5000000].map(v => <option key={v} value={v}>{v.toLocaleString('pl-PL')}</option>)}
           </select>
         </label>
         <label>Questy
@@ -191,8 +194,9 @@ export default function Simulator() {
       <div className="inline">
         {!busy ? <button onClick={run} disabled={!cards}>Uruchom symulację</button>
           : <button className="ghost" onClick={stop}>Zatrzymaj</button>}
-        {busy && <span className="muted small">{Math.round(progress * 100)}%</span>}
+        {busy && <span className="muted small">{Math.round(progress * 100)}%{eta != null ? ` · zostało ok. ${fmtTime(eta)}` : ''}</span>}
       </div>
+      {n >= 1000000 && !busy && <p className="muted small">1–5 mln gier liczy się długo (na komputerze kilkanaście minut do ponad godziny, na telefonie dużo dłużej). Nie zamykaj karty w trakcie; możesz zatrzymać w każdej chwili.</p>}
       {busy && <div className="pbar"><div style={{ width: `${progress * 100}%`, background: 'var(--accent)' }} /></div>}
       {err && <p className="error small">{err}</p>}
 
