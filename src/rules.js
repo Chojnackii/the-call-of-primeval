@@ -156,7 +156,7 @@ export const RULES = [
       { s: 'ok', t: '20. Umarł król…: Decyzja: oddać hołd dowolną liczbą monet albo ukraść 1 losowy item (ze stref 1–4). Kradzież: następną walkę gracz zaczyna z życiem mniejszym o 5.' },
       { s: 'ok', t: 'GM decyduje, czy losuje event, czy nic się nie dzieje. Użyty event wraca do puli.' },
       { s: 'ok', t: 'Progi w eventach (zwinność, atak, życie) liczą się razem z itemami. Eventy mają własne zasady i często są wyjątkami od zasad ogólnych.' },
-      { s: 'test', t: 'Event 1, propozycja: orzeł daje tyle monet, ile nagroda za walkę w obecnej strefie (Alpha 2, Theta 3, Lambda 5, Sigma 8, Omega 14). Do zatwierdzenia.' },
+      { s: 'ok', t: 'Event 1: orzeł daje tyle monet, ile moneta ze skrzyni w obecnej strefie (Alpha 4, Theta 6, Lambda 7, Sigma 9, Omega 15).' },
     ],
   },
   {
