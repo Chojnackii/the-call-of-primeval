@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
-import { QUEST_DEFS, TIERS, defaultConfig, initialConfig, ZONE_LABEL } from './sim/engine'
+import { QUEST_DEFS, TIERS, defaultConfig, initialConfig, ZONE_LABEL, ULT_NAMES, ULT_FROM } from './sim/engine'
 
 const CHARS = [[1, 'Legathus'], [2, 'Epitafia'], [3, 'Ulrych'], [4, 'Azzymuth'], [5, 'Nox II']]
 const HOW = { kielichy: 'Kielichy', boss: 'Bossowie', przegrana: 'Wygrał ktoś inny', 'odpadł': 'Odpada', limit: 'Limit tur' }
@@ -78,7 +78,7 @@ export default function Simulator() {
     <section className="panel simtool">
       <h2>Symulator</h2>
       <p className="muted small">
-        Rozgrywa wiele gier na 2–4 graczy z losowymi postaciami (z pojedynkami na rany, bez kart ultimate) według zasad z tej strony
+        Rozgrywa wiele gier na 2–4 graczy z losowymi postaciami (z pojedynkami na rany i kartami ultimate) według zasad z tej strony
         i aktualnych statystyk kart. Gracz gra prosto: wybiera najsilniejszą umiejętność, leczy się przy niskim życiu,
         kupuje najlepsze itemy i celowo dąży do swoich questów.
       </p>
@@ -131,6 +131,10 @@ export default function Simulator() {
           <input type="checkbox" checked={cfg.questsEndGame} disabled={busy}
             onChange={e => setCfg({ ...cfg, questsEndGame: e.target.checked })} />
           Kielichy kończą grę
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={cfg.ultimates !== false} disabled={busy} onChange={e => setCfg({ ...cfg, ultimates: e.target.checked })} />
+          Karty ultimate
         </label>
       </div>
 
@@ -244,6 +248,24 @@ export default function Simulator() {
             <h3>Kolejność ruchu</h3>
             <p className="small">{m.seat.map((v, i) => `${i + 1}. gracz: ${pct(v)}`).join(' · ')}</p>
             <p className="muted small">Szansa na wygraną zależnie od tego, kto rusza się pierwszy. Im bliżej {pct(fair)} dla każdego, tym mniejsza przewaga pierwszego gracza.</p>
+
+            {m.ultStats && res.cfg.ultimates !== false && <>
+              <h3>Karty ultimate</h3>
+              <div className="tblscroll"><table className="tbl">
+                <thead><tr><th>Karta</th><th>Z moba</th><th>Zdobyta</th><th>Posiadacz wygrywa</th><th>Typowa runda</th></tr></thead>
+                <tbody>{Object.entries(ULT_NAMES).map(([u, name]) => {
+                  const v = m.ultStats[u]; const mob = Object.keys(ULT_FROM).find(k => ULT_FROM[k] === Number(u))
+                  return (
+                    <tr key={u}><td>{String(u).padStart(3, '0')} {name}</td><td className="c-stat">{String(mob).padStart(3, '0')}</td>
+                      <td className="c-stat">{pct(v?.got)}</td><td className="c-stat">{v?.win == null ? '–' : pct(v.win)}</td><td className="c-stat">{v?.t ?? '–'}</td></tr>
+                  )
+                })}</tbody>
+              </table></div>
+              <p className="muted small">
+                „Zdobyta” = w ilu grach ktoś zdobył tę kartę. „Posiadacz wygrywa” = jak często gracz z tą kartą wygrywa grę
+                (uczciwie {pct(fair)}; część przewagi bierze się stąd, że kartę zdobywają częściej silniejsi gracze).
+              </p>
+            </>}
 
             <h3>Questy</h3>
             <div className="tblscroll"><table className="tbl">

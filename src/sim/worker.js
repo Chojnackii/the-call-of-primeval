@@ -6,7 +6,7 @@ self.onmessage = e => {
   for (const [id, o] of Object.entries(cfg.statOverrides || {})) if (cards[id]) for (const [k, v] of Object.entries(o)) if (v !== '' && v != null) cards[id][k] = String(v)
   {
     const r = runMulti(cards, cfg, n, seed, k => self.postMessage({ progress: k / n }), chars)
-    self.postMessage({ results: r.perChar, multi: { medRound: r.medRound, noWinner: r.noWinner, seat: r.seat, bossWins: r.bossWins, kielWins: r.kielWins, outRate: r.outRate, questStats: r.questStats, duelsPerGame: r.duelsPerGame } })
+    self.postMessage({ results: r.perChar, multi: { medRound: r.medRound, noWinner: r.noWinner, seat: r.seat, bossWins: r.bossWins, kielWins: r.kielWins, outRate: r.outRate, questStats: r.questStats, duelsPerGame: r.duelsPerGame, ultStats: r.ultStats } })
     return
   }
   const results = {}

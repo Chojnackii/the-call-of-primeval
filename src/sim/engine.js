@@ -49,6 +49,9 @@ export function defaultConfig() {
     questsEndGame: true,
     events: true,         // eventy przy karcie „Przejście”
     duels: true,          // pojedynki na rany, gdy gracze staną na tym samym polu
+    duelWounds: 3,        // ile ran trzeba zadać, żeby wygrać pojedynek
+    duelCoins: 10,        // ile monet najwyżej zabiera zwycięzca
+    ultimates: true,      // karty ultimate (098–102)
     eventChance: 0.5,     // jak często GM losuje event (reszta: nic się nie dzieje)
     players: 4,           // liczba graczy w grze (2–4)
     statOverrides: {},    // zmiany statystyk postaci tylko w symulacji, np. { 3: { hp: '28' } }
@@ -77,6 +80,9 @@ export function rng(seed) {
 
 const num = v => (/^\d+$/.test(String(v ?? '')) ? Number(v) : 0)
 const zoneOf = f => { for (let i = 0; i < 5; i++) if (f >= ZONE_FIELDS[i][0] && f <= ZONE_FIELDS[i][1]) return i; return 4 }
+// Karty ultimate: numer moba, który ją daje (pierwszy gracz, który go pokona) → numer karty
+export const ULT_FROM = { 24: 98, 54: 99, 70: 100, 88: 101, 94: 102 }
+export const ULT_NAMES = { 98: 'Choroba Wampiryzmu', 99: 'Kompas Losu', 100: 'Odbicie z Lustra', 101: 'Przydatna Torba', 102: 'Zaklęcie Mnogości' }
 const itemValue = (C, i) => num(C[i].atk) * 3 + num(C[i].hp) + num(C[i].agi) * 2
 
 // cards: { [id]: { atk, hp, agi } } (wartości jak w bazie: liczby jako tekst, '-' lub null = brak)
@@ -100,12 +106,26 @@ export function createPlayer(C, cid, cfg, R, game) {
     field: 1, tokens: 3, coins: cid === 3 ? 0 : 2, cap: cid === 3 ? 60 : 40, items: [],
     itemDeck: Object.fromEntries(ZONES.map(z => [z, range(ITEMS[z])])),
     mobDeck: Object.fromEntries(ZONES.map(z => [z, range(MOBS[z])])),
-    done: {}, turn: 0, goSecond: false, skip: 0, back: 0, dbl: false, extra: false, forceFight: false, nextHpMinus: 0, nextMana: 0, ward: false, duels: 0, duelWins: 0, events: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0, bought: 0, invBought: 0, spent: 0, chestItems: 0, noSkillWins: 0, huntZones: new Set(),
+    done: {}, turn: 0, goSecond: false, skip: 0, back: 0, dbl: false, extra: false, forceFight: false, nextHpMinus: 0, nextMana: 0, ward: false, duels: 0, duelWins: 0, events: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0, bought: 0, invBought: 0, spent: 0, chestItems: 0, noSkillWins: 0, huntZones: new Set(), ult: new Set(), multi: null, ultTurn: {},
   }
   const bAtk = num(C[cid].atk), bHp = num(C[cid].hp), bAgi = cid === 4 ? 1 : num(C[cid].agi)
-  const sum = k => p.items.reduce((s, i) => s + num(C[i][k]), 0)
+  const sum = k => p.items.reduce((s, i) => s + num(C[i][k]) * (i === p.multi ? 4 : 1), 0)
+  const has = u => p.ult.has(u)
+  const LIM = () => (has(101) ? 6 : 5)                    // Przydatna Torba: 6 miejsc na itemy
+  const val = i => itemValue(C, i) * (i === p.multi ? 4 : 1)
+  const worstItem = () => p.items.reduce((a, b) => (val(a) <= val(b) ? a : b))
+  const ultState = game ? (game.ult ||= {}) : (p.ultLocal = {})
+  const takeUlt = m => {                                  // pierwszy, kto pokona wskazanego moba, dostaje kartę ultimate
+    const u = ULT_FROM[m]
+    if (!cfg.ultimates || !u || ultState[u]) return
+    ultState[u] = cid; p.ult.add(u); p.ultTurn[u] = p.turn
+    if (u === 102) pickMulti()
+  }
+  const pickMulti = () => { if (!p.multiUsed && p.items.length) p.multiUsed = true, p.multi = p.items.reduce((a, b) => (itemValue(C, a) >= itemValue(C, b) ? a : b)) }
+  const lose = i => { if (i === p.multi) p.multi = null }   // zaczarowany item opuszcza gracza: efekt przepada
   const atk = () => bAtk + sum('atk'), maxhp = () => bHp + sum('hp'), agi = () => bAgi + sum('agi')
-  const quest = k => { if (Q[k]?.on && !(k in p.done)) p.done[k] = p.turn }
+  let trial = false
+  const quest = k => { if (trial) return; if (Q[k]?.on && !(k in p.done)) p.done[k] = p.turn }
   const finished = () => need ? [...need].every(k => k in p.done) : Object.keys(p.done).length >= cfg.need
 
   const wants = k => Q[k]?.on && !(k in p.done) && (!need || need.has(k))
@@ -118,7 +138,7 @@ export function createPlayer(C, cid, cfg, R, game) {
   }
   const spend = n => { p.coins -= n; p.spent += n; if (p.spent >= Q.mecenas.coins) quest('mecenas') }
   const sell = (i, auto) => {
-    p.items.splice(p.items.indexOf(i), 1)
+    p.items.splice(p.items.indexOf(i), 1); lose(i)
     const z = ITEM_ZONE[i]
     p.itemDeck[z].push(i)
     if (p.coins >= p.cap) return
@@ -128,7 +148,8 @@ export function createPlayer(C, cid, cfg, R, game) {
   const gainItem = i => {
     p.items.push(i); p.gained++
     if (p.gained >= Q.zbieracz.n) quest('zbieracz')
-    if (p.items.length > 5) sell(p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b)), true)
+    if (p.items.length > LIM()) sell(worstItem(), true)
+    if (has(102)) pickMulti()
     if (new Set(p.items.map(x => ITEM_ZONE[x])).size >= Q.wszech.zones) quest('wszech')
     const cnt = {}; for (const x of p.items) cnt[ITEM_ZONE[x]] = (cnt[ITEM_ZONE[x]] || 0) + 1
     if (Math.max(0, ...Object.values(cnt)) >= Q.kolekcj.n) quest('kolekcj')
@@ -157,17 +178,15 @@ export function createPlayer(C, cid, cfg, R, game) {
     for (const i of offer) {
       const forInv = wants('inwestor') && ITEM_ZONE[i] === ZONES[Q.inwestor.zone]
       if (hold && !forInv && p.coins < hold) continue        // gracz odkłada monety na quest
-      if (forInv && p.items.length >= 5 && p.coins >= PRICE[ITEM_ZONE[i]]) {
-        sell(p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b)), false)
-      }
+      if (forInv && p.items.length >= LIM() && p.coins >= PRICE[ITEM_ZONE[i]]) sell(worstItem(), false)
       const price = PRICE[ITEM_ZONE[i]]
-      if (p.items.length >= 5) {
-        const worst = p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b))
-        if (itemValue(C, i) <= itemValue(C, worst) || p.coins + PRICE[ITEM_ZONE[worst]] < price) continue
+      if (p.items.length >= LIM()) {
+        const worst = worstItem()
+        if (itemValue(C, i) <= val(worst) || p.coins + PRICE[ITEM_ZONE[worst]] < price) continue
         sell(worst, false)
       }
       if (p.coins < price || (itemValue(C, i) <= 0 && !forInv)) continue
-      if (!forInv && p.items.length >= 5) continue
+      if (!forInv && p.items.length >= LIM()) continue
       spend(price)
       const d = p.itemDeck[ITEM_ZONE[i]]; d.splice(d.indexOf(i), 1)
       if (++p.bought >= Q.kupiec.n) quest('kupiec')
@@ -234,10 +253,17 @@ export function createPlayer(C, cid, cfg, R, game) {
       return DPS
     }
     const HEAL = { 1: 4, 3: 2, 4: 4 }
+    const ECHO = has(100) ? 2 : 1                       // Odbicie z Lustra: zwykły atak uderza drugi raz
+    const basic = n => {                                 // zwykły atak (n uderzeń); Wampiryzm leczy o połowę zadanych obrażeń, także ponad maksimum
+      const dmg = n * DPS * ECHO
+      mhp -= dmg
+      if (has(98)) hp += Math.floor(dmg / 2)
+    }
+    const BASE = DPS * ECHO * (has(98) ? 1.4 : 1)       // ile gracz „ceni” zwykły atak przy wyborze umiejętności
     const playerTurn = () => {
       turns++
       if (turns > 1) mana++
-      if (turns === 1 && dbl) { mhp -= 2 * DPS; return }
+      if (turns === 1 && dbl) { basic(2); return }
       const avail = dodge ? [] : [1, 2, 3, 4, 5].filter(k => k <= unlocked && k <= mana)
       let choice = 0
       const W = Q.wytrwaly
@@ -247,14 +273,14 @@ export function createPlayer(C, cid, cfg, R, game) {
       else if (wants('mistrz') && unlocked >= Q.mistrz.n) {
         const unused = avail.filter(k => !used.has(k))
         if (unused.length) choice = Math.min(...unused)
-        else { let b = [DPS, 0]; for (const k of avail) { const e = ev(k); if (e != null && e > b[0]) b = [e, k] } choice = b[1] }
+        else { let b = [BASE, 0]; for (const k of avail) { const e = ev(k); if (e != null && e > b[0]) b = [e, k] } choice = b[1] }
       } else if (cid === 1 && !fury && avail.includes(5) && mhp > DPS * 2 && hp < matk * 3) choice = 5   // Bycza Furia: podwaja życie i zwinność do Szarży
       else if (HEAL[cid] && avail.includes(HEAL[cid]) && hp < 0.35 * HPm && mhp > DPS) choice = HEAL[cid]
-      else if (mhp > DPS) { let b = [DPS, 0]; for (const k of avail) { const e = ev(k); if (e != null && e > b[0]) b = [e, k] } choice = b[1] }
+      else if (mhp > DPS * ECHO) { let b = [BASE, 0]; for (const k of avail) { const e = ev(k); if (e != null && e > b[0]) b = [e, k] } choice = b[1] }
       if (choice) {
         mana -= choice; used.add(choice); mhp -= act(choice)
         if (used.size >= Q.mistrz.n) quest('mistrz')
-      } else mhp -= DPS
+      } else basic(1)
     }
     const mobTurn = () => {
       if (dodge) { dodge--; return }
@@ -289,7 +315,7 @@ export function createPlayer(C, cid, cfg, R, game) {
     p.field = ZONE_FIELDS[zoneOf(p.field)][0]
     return true
   }
-  const end = how => ({ how, need: need ? [...need] : null, duels: p.duels, turn: p.turn, done: p.done, deaths: p.deaths, fights: p.fights, events: p.events })
+  const end = how => ({ ult: [...p.ult], ultTurn: p.ultTurn, how, need: need ? [...need] : null, duels: p.duels, turn: p.turn, done: p.done, deaths: p.deaths, fights: p.fights, events: p.events })
 
   const tryGain = (i) => { if (i == null) return; gainItem(i) }
   const randomItemAnyZone = (maxZone, notOwned) => {
@@ -300,7 +326,7 @@ export function createPlayer(C, cid, cfg, R, game) {
     const d = p.itemDeck[ITEM_ZONE[i]]; d.splice(d.indexOf(i), 1)
     return i
   }
-  const worstVal = () => (p.items.length < 5 ? -1 : Math.min(...p.items.map(i => itemValue(C, i))))
+  const worstVal = () => (p.items.length < LIM() ? -1 : Math.min(...p.items.map(val)))
 
   // Eventy (karta „Przejście”). Gracz podejmuje rozsądne decyzje.
   const event = zi => {
@@ -308,10 +334,10 @@ export function createPlayer(C, cid, cfg, R, game) {
     const e = 1 + Math.floor(R() * 20)
     switch (e) {
       case 1: if (R() < 0.5) addCoins(COIN_CHEST[ZONES[zi]]); break
-      case 2: if (agi() < 5) { if (p.items.length) { const i = p.items[Math.floor(R() * p.items.length)]; p.items.splice(p.items.indexOf(i), 1); p.itemDeck[ITEM_ZONE[i]].push(i) } } else if (!p.items.length && p.itemDeck.alpha.includes(7)) { p.itemDeck.alpha.splice(p.itemDeck.alpha.indexOf(7), 1); gainItem(7) } break
+      case 2: if (agi() < 5) { if (p.items.length) { const i = p.items[Math.floor(R() * p.items.length)]; p.items.splice(p.items.indexOf(i), 1); lose(i); p.itemDeck[ITEM_ZONE[i]].push(i) } } else if (!p.items.length && p.itemDeck.alpha.includes(7)) { p.itemDeck.alpha.splice(p.itemDeck.alpha.indexOf(7), 1); gainItem(7) } break
       case 3: if (p.coins >= 1) { p.coins -= 1; p.extra = true } break   // dodatkowy ruch bez karty losu
       case 4: break                                        // grzyb ±5 pól: średnio zero, gracz nie je
-      case 5: if (p.items.length < 5) { p.skip++; if (R() < 0.5) tryGain(drawItem(zi)) } break
+      case 5: if (p.items.length < LIM()) { p.skip++; if (R() < 0.5) tryGain(drawItem(zi)) } break
       case 6: for (const o of (game ? game.players.filter(o => o !== self && !o.out) : [])) if (Math.abs(o.p.field - p.field) <= 2) o.p.goSecond = true; break
       case 7: break                                        // gracz nie płaci rolnikowi
       case 8: if (maxhp() >= 25) addCoins(5); break
@@ -363,6 +389,24 @@ export function createPlayer(C, cid, cfg, R, game) {
     }
   }
 
+  // Kompas Losu: gracz widzi karty losu i wybiera najlepszą dla siebie
+  const FIGHT_Q = ['seria', 'pogromca', 'mysliwy', 'proba', 'wlosek', 'wytrwaly', 'mistrz']
+  const compass = (zi, last) => {
+    const deck = p.mobDeck[ZONES[zi]]
+    if (!last && deck.length) {
+      const ultLeft = deck.some(m => ULT_FROM[m] && cfg.ultimates && !ultState[ULT_FROM[m]])
+      if (ultLeft || FIGHT_Q.some(wants)) {
+        const g = p.goSecond; let ok = 0; trial = true                 // próbne walki z mobami tej strefy (bez skutków)
+        for (let t = 0; t < 3; t++) { const m = deck[Math.floor(R() * deck.length)]; if (fight(m, zi + 1, maxhp(), MANA0[zi])[0]) ok++ }
+        p.goSecond = g; trial = false
+        if (ok === 3) return 'w'
+      }
+    }
+    const cheap = Math.min(PRICE[ZONES[zi]], PRICE[ZONES[Math.max(0, zi - 1)]])
+    if (p.coins >= cheap * 2 && p.coins > holdCoins()) return 's'
+    return 'c'
+  }
+
   // Jeden ruch z rozpatrzeniem pola. Zwraca wynik gry albo null.
   const step = (noCard = false) => {
     const oldZ = zoneOf(p.field)
@@ -390,7 +434,7 @@ export function createPlayer(C, cid, cfg, R, game) {
         duel(rivals.reduce((a, b) => (loot(b) > loot(a) ? b : a)))
       }
     }
-    let card = noCard ? null : pick(last ? ['p', 's', 'c'] : ['p', 's', 'c', 'w'])   // dodatkowy ruch: bez karty losu
+    let card = noCard ? null : has(99) ? compass(zi, last) : pick(last ? ['p', 's', 'c'] : ['p', 's', 'c', 'w'])   // dodatkowy ruch: bez karty losu
     if (p.forceFight && !last && card) { card = 'w'; p.forceFight = false }
     if (card === 's') shop(zi)
     else if (card === 'c') reward(zi, true)
@@ -401,7 +445,7 @@ export function createPlayer(C, cid, cfg, R, game) {
         const m = pick(deck)
         const [won, hpL, t, u] = fight(m, zi + 1)
         afterFight(won, t, mobStats(m)[1], u, hpL)
-        if (won) { deck.splice(deck.indexOf(m), 1); reward(zi, false) }
+        if (won) { deck.splice(deck.indexOf(m), 1); takeUlt(m); reward(zi, false) }
         else if (!die()) return end('odpadł')
       }
     }
@@ -424,22 +468,23 @@ export function createPlayer(C, cid, cfg, R, game) {
   const duel = o => {
     const mine = cid === 4 ? 99 : agi(), theirs = o.cid === 4 ? 99 : o.agiNow()   // zwinność z itemami; Azzymuth zawsze o 1 więcej
     let a = 0, b = 0
-    while (a < 3 && b < 3) {
+    const need = cfg.duelWounds || 3
+    while (a < need && b < need) {
       const x = d6(), y = d6()
       if (x > y) a++; else if (y > x) b++
       else if (cfg.duelTieAgi !== false) { if (mine > theirs) a++; else if (theirs > mine) b++ }
     }
     p.duels++; o.p.duels++
-    const [W, L] = a >= 3 ? [self, o] : [o, self]
+    const [W, L] = a >= need ? [self, o] : [o, self]
     W.p.duelWins++
     W.plunder(L)
   }
   const plunder = L => {                                  // zwycięzca bierze 1 item albo do 10 monet
-    const coins = Math.min(10, L.p.coins)
-    const best = L.p.items.length ? L.p.items.reduce((a, b) => (itemValue(C, a) >= itemValue(C, b) ? a : b)) : null
+    const coins = Math.min(cfg.duelCoins ?? 10, L.p.coins)
+    const best = L.p.items.length ? L.p.items.reduce((a, b) => (L.val(a) >= L.val(b) ? a : b)) : null
     const keep = best != null && !p.items.includes(best) && itemValue(C, best) > worstVal()
     if (best != null && (keep || PRICE[ITEM_ZONE[best]] > coins)) {
-      L.p.items.splice(L.p.items.indexOf(best), 1)
+      L.p.items.splice(L.p.items.indexOf(best), 1); L.lose(best)
       if (keep) { p.gained--; gainItem(best) }            // zatrzymany item (nie liczy się do Zbieracza)
       else { L.p.itemDeck[ITEM_ZONE[best]].push(best); addCoins(PRICE[ITEM_ZONE[best]]) }   // sprzedany od razu
     } else if (coins > 0) { L.p.coins -= coins; addCoins(coins) }
@@ -456,13 +501,13 @@ export function createPlayer(C, cid, cfg, R, game) {
     return null
   }
   const self = {
-    cid, p, out: false, takeTurn, addCoins, end, plunder, baseAgi: bAgi, agiNow: () => agi(),
+    cid, p, out: false, lose, val, takeTurn, addCoins, end, plunder, baseAgi: bAgi, agiNow: () => agi(),
     _fight: (m, u, h, mn) => fight(m, u, h, mn),   // do testów
     wants: i => itemValue(C, i) > worstVal() && !p.items.includes(i),
     buyExternal: (i, pay) => {
       spend(pay)
       const d = p.itemDeck[ITEM_ZONE[i]]; if (d.includes(i)) d.splice(d.indexOf(i), 1)
-      if (p.items.length >= 5) sell(p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b)), false)
+      if (p.items.length >= LIM()) sell(worstItem(), false)
       gainItem(i)
     },
   }
@@ -534,6 +579,7 @@ export function runMulti(C, cfg, n, seed, onProgress, pool = [1, 2, 3, 4, 5]) {
   const rounds = hist(); let noWinner = 0
   const qs = Object.fromEntries(Object.keys(QUEST_DEFS).map(q => [q, { drawn: 0, done: 0, turns: hist() }]))
   let bossWins = 0, kielWins = 0, outCount = 0, playerCount = 0, duelCount = 0
+  const ult = Object.fromEntries(Object.keys(ULT_NAMES).map(u => [u, { got: 0, win: 0, turns: hist() }]))
   for (let g = 0; g < n; g++) {
     const chars = shuffle(pool, R).slice(0, k)
     const { results, round, winner, order } = playGame(C, chars, cfg, R)
@@ -541,6 +587,7 @@ export function runMulti(C, cfg, n, seed, onProgress, pool = [1, 2, 3, 4, 5]) {
     order.forEach((cid, seat) => { agg[cid].seatGames[seat]++; if (winner === cid) agg[cid].seatWins[seat]++ })
     for (const [cid, r] of results) {
       playerCount++; duelCount += r.duels || 0
+      for (const u of r.ult || []) { ult[u].got++; if (winner === cid) ult[u].win++; ult[u].turns.push(r.ultTurn[u]) }
       if (r.how === 'boss') bossWins++
       if (r.how === 'kielichy') kielWins++
       if (r.how === 'odpadł') outCount++
@@ -571,5 +618,5 @@ export function runMulti(C, cfg, n, seed, onProgress, pool = [1, 2, 3, 4, 5]) {
     return g ? w / g : 0
   })
   const questStats = Object.fromEntries(Object.entries(qs).map(([q, v]) => [q, { drawn: v.drawn, p: v.drawn ? v.done / v.drawn : null, t: med(v.turns) }]))
-  return { perChar: out, medRound: med(rounds), noWinner: noWinner / n, seat, bossWins: bossWins / n, kielWins: kielWins / n, outRate: outCount / playerCount, questStats, duelsPerGame: duelCount / 2 / n }
+  return { perChar: out, medRound: med(rounds), noWinner: noWinner / n, seat, bossWins: bossWins / n, kielWins: kielWins / n, outRate: outCount / playerCount, questStats, duelsPerGame: duelCount / 2 / n, ultStats: Object.fromEntries(Object.entries(ult).map(([u, v]) => [u, { got: v.got / n, win: v.got ? v.win / v.got : null, t: med(v.turns) }])) }
 }

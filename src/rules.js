@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-20 (6)'
+export const RULES_VERSION = '2026-12-20 (7)'
 
 export const RULES = [
   {
@@ -197,6 +197,10 @@ export const RULES = [
       { s: 'ok', t: 'Karta ultimate nie zajmuje miejsca w limicie itemów i nie można jej sprzedać.' },
       { s: 'ok', t: 'Choroba Wampiryzmu: leczenie może podnieść życie ponad maksimum.' },
       { s: 'ok', t: 'Zaklęcie Mnogości działa na jeden wybrany item, na stałe.' },
+      { s: 'test', t: 'Odbicie z Lustra razem z Chorobą Wampiryzmu: leczenie liczy się od obu uderzeń (połowa łącznych obrażeń zwykłego ataku). Tak liczy symulator.' },
+      { s: 'test', t: 'Odbicie z Lustra i Choroba Wampiryzmu działają też przy podwójnym ataku na start walki (zwinność 2× wyższa od moba). Tak liczy symulator.' },
+      { s: 'test', t: 'Zaklęcie Mnogości: gdy zaczarowany item opuści gracza (kradzież w pojedynku, event, sprzedaż), efekt przepada i nie przechodzi na inny item. Tak liczy symulator.' },
+      { s: 'test', t: 'Kompas Losu: gracz widzi wszystkie karty losu i wybiera tę, która mu najbardziej pasuje (w symulatorze: walka, gdy potrzebuje jej do questa lub karty ultimate i jest pewny wygranej; sklep, gdy ma monety; w innym razie skrzynia).' },
     ],
   },
   {
