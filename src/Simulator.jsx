@@ -29,6 +29,12 @@ export default function Simulator() {
   const [res, setRes] = useState(null)
   const [err, setErr] = useState('')
   const worker = useRef()
+  const [total, setTotal] = useState(null)        // licznik wspólny dla wszystkich urządzeń (tabela sim_counter w bazie)
+  const [totalErr, setTotalErr] = useState(false)
+  useEffect(() => {
+    supabase.from('sim_counter').select('games,runs').eq('id', 1).maybeSingle()
+      .then(({ data, error }) => { if (error || !data) setTotalErr(true); else setTotal(data) })
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -52,7 +58,13 @@ export default function Simulator() {
     worker.current = w
     w.onmessage = e => {
       if (e.data.progress != null) setProgress(e.data.progress)
-      if (e.data.results) { setRes({ r: e.data.results, multi: e.data.multi, n, cfg }); setBusy(false); w.terminate() }
+      if (e.data.results) {
+        setRes({ r: e.data.results, multi: e.data.multi, n, cfg }); setBusy(false); w.terminate()
+        supabase.rpc('add_sim_run', { g: n * (cfg.players > 1 ? 1 : 5) }).then(({ data, error }) => {
+          if (error || !data?.length) { setTotalErr(true); return }
+          setTotalErr(false); setTotal(data[0])
+        })
+      }
     }
     w.onerror = e => { setErr('Błąd symulacji: ' + e.message); setBusy(false) }
     w.postMessage({ cards, cfg, n, chars: CHARS.map(c => c[0]), seed: Date.now() % 100000 })
@@ -170,6 +182,12 @@ export default function Simulator() {
         <p className="muted small">Puste pole = wartość z bazy (szara podpowiedź). Zmiany nie zapisują się w bazie.</p>
       </details>
 
+      <p className="small simtotal">
+        {total
+          ? <>Łącznie przeprowadzone (wszyscy admini, wszystkie urządzenia): <b>{Number(total.runs).toLocaleString('pl-PL')}</b> symulacji, <b>{Number(total.games).toLocaleString('pl-PL')}</b> rozegranych gier</>
+          : totalErr ? <span className="muted">Licznik symulacji jest niedostępny (brak tabeli w bazie albo internetu).</span>
+          : <span className="muted">Wczytuję licznik…</span>}
+      </p>
       <div className="inline">
         {!busy ? <button onClick={run} disabled={!cards}>Uruchom symulację</button>
           : <button className="ghost" onClick={stop}>Zatrzymaj</button>}

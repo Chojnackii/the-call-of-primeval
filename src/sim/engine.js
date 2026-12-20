@@ -247,7 +247,8 @@ export function createPlayer(C, cid, cfg, R, game) {
         const unused = avail.filter(k => !used.has(k))
         if (unused.length) choice = Math.min(...unused)
         else { let b = [DPS, 0]; for (const k of avail) { const e = ev(k); if (e != null && e > b[0]) b = [e, k] } choice = b[1] }
-      } else if (HEAL[cid] && avail.includes(HEAL[cid]) && hp < 0.35 * HPm && mhp > DPS) choice = HEAL[cid]
+      } else if (cid === 1 && !fury && avail.includes(5) && mhp > DPS * 2 && hp < matk * 3) choice = 5   // Bycza Furia: podwaja życie i zwinność do Szarży
+      else if (HEAL[cid] && avail.includes(HEAL[cid]) && hp < 0.35 * HPm && mhp > DPS) choice = HEAL[cid]
       else if (mhp > DPS) { let b = [DPS, 0]; for (const k of avail) { const e = ev(k); if (e != null && e > b[0]) b = [e, k] } choice = b[1] }
       if (choice) {
         mana -= choice; used.add(choice); mhp -= act(choice)
@@ -422,6 +423,7 @@ export function createPlayer(C, cid, cfg, R, game) {
   }
   const self = {
     cid, p, out: false, takeTurn, addCoins, end,
+    _fight: (m, u, h, mn) => fight(m, u, h, mn),   // do testów
     wants: i => itemValue(C, i) > worstVal() && !p.items.includes(i),
     buyExternal: (i, pay) => {
       spend(pay)
