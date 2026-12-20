@@ -480,3 +480,12 @@ button.save { width: 100%; padding: .75rem; font-size: 1rem; }
 .qtop { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
 .tier { font-size: .78rem !important; padding: .2rem .35rem !important; }
 .t-easy { color: #5fd3b0 !important; } .t-medium { color: #e0b341 !important; } .t-hard { color: #f0607a !important; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: .5rem; margin: .5rem 0 .8rem; }
+.kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .7rem; display: grid; gap: .15rem; }
+.kpi span { font-size: .75rem; color: var(--muted); }
+.kpi b { font-size: 1.5rem; line-height: 1.1; }
+.kpi small { font-size: .72rem; color: var(--muted); line-height: 1.3; }
+.simres td.good b { color: #5fd3b0; } .simres td.bad b { color: #f0607a; }
+.simres span.tier { font-size: .75rem; }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi b { font-size: 1.25rem; } }

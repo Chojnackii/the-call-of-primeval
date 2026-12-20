@@ -285,7 +285,7 @@ export function createPlayer(C, cid, cfg, R, game) {
     p.field = ZONE_FIELDS[zoneOf(p.field)][0]
     return true
   }
-  const end = how => ({ how, turn: p.turn, done: p.done, deaths: p.deaths, fights: p.fights, events: p.events })
+  const end = how => ({ how, need: need ? [...need] : null, turn: p.turn, done: p.done, deaths: p.deaths, fights: p.fights, events: p.events })
 
   const tryGain = (i) => { if (i == null) return; gainItem(i) }
   const randomItemAnyZone = (maxZone, notOwned) => {
@@ -491,12 +491,19 @@ export function runMulti(C, cfg, n, seed, onProgress, pool = [1, 2, 3, 4, 5]) {
   const k = Math.min(cfg.players, pool.length)
   const agg = Object.fromEntries(pool.map(c => [c, { games: 0, how: {}, turnsBy: {}, qCount: {}, qTurns: {}, deaths: 0, fights: 0, events: 0, seatWins: Array(k).fill(0), seatGames: Array(k).fill(0) }]))
   const rounds = []; let noWinner = 0
+  const qs = Object.fromEntries(Object.keys(QUEST_DEFS).map(q => [q, { drawn: 0, done: 0, turns: [] }]))
+  let bossWins = 0, kielWins = 0, outCount = 0, playerCount = 0
   for (let g = 0; g < n; g++) {
     const chars = shuffle(pool, R).slice(0, k)
     const { results, round, winner, order } = playGame(C, chars, cfg, R)
     rounds.push(round); if (winner == null) noWinner++
     order.forEach((cid, seat) => { agg[cid].seatGames[seat]++; if (winner === cid) agg[cid].seatWins[seat]++ })
     for (const [cid, r] of results) {
+      playerCount++
+      if (r.how === 'boss') bossWins++
+      if (r.how === 'kielichy') kielWins++
+      if (r.how === 'odpadł') outCount++
+      for (const q of r.need || []) { qs[q].drawn++; if (q in r.done) { qs[q].done++; qs[q].turns.push(r.done[q]) } }
       const a = agg[cid]; a.games++
       a.how[r.how] = (a.how[r.how] || 0) + 1
       ;(a.turnsBy[r.how] ||= []).push(r.turn)
@@ -522,5 +529,6 @@ export function runMulti(C, cfg, n, seed, onProgress, pool = [1, 2, 3, 4, 5]) {
     for (const a of Object.values(agg)) { w += a.seatWins[i]; g += a.seatGames[i] }
     return g ? w / g : 0
   })
-  return { perChar: out, medRound: med(rounds), noWinner: noWinner / n, seat }
+  const questStats = Object.fromEntries(Object.entries(qs).map(([q, v]) => [q, { drawn: v.drawn, p: v.drawn ? v.done / v.drawn : null, t: med(v.turns) }]))
+  return { perChar: out, medRound: med(rounds), noWinner: noWinner / n, seat, bossWins: bossWins / n, kielWins: kielWins / n, outRate: outCount / playerCount, questStats }
 }

@@ -178,33 +178,57 @@ export default function Simulator() {
       {busy && <div className="pbar"><div style={{ width: `${progress * 100}%`, background: 'var(--accent)' }} /></div>}
       {err && <p className="error small">{err}</p>}
 
-      {res && (
-        <div className="simres">
-          <h3>Wynik ({res.n.toLocaleString('pl-PL')} {res.multi ? `gier po ${res.cfg.players} graczy` : 'gier na postać'})</h3>
-          {res.multi && (
-            <p className="small">
-              Typowo gra kończy się w <b>{res.multi.medRound}. rundzie</b>.
-              Szansa wygranej według kolejności ruchu: {res.multi.seat.map((v, i) => `${i + 1}. gracz ${pct(v)}`).join(', ')}.
-              {res.multi.noWinner > 0 && ` Gry bez zwycięzcy: ${pct(res.multi.noWinner)}.`}
+      {res && res.multi && (() => {
+        const m = res.multi, P = res.cfg.players, fair = 1 / P
+        const tierOrder = Object.keys(TIERS)
+        const qList = Object.entries(QUEST_DEFS).filter(([k]) => res.cfg.quests[k].on && m.questStats[k]?.drawn)
+          .sort((x, y) => tierOrder.indexOf(res.cfg.quests[x[0]].tier) - tierOrder.indexOf(res.cfg.quests[y[0]].tier))
+        return (
+          <div className="simres">
+            <h3>Wynik: {res.n.toLocaleString('pl-PL')} gier, po {P} graczy</h3>
+
+            <div className="kpis">
+              <div className="kpi"><span>Wygrana bossami</span><b>{pct(m.bossWins)}</b><small>gier kończy się pokonaniem bossów</small></div>
+              <div className="kpi"><span>Wygrana kielichami</span><b>{pct(m.kielWins)}</b><small>gier kończy się zebraniem 5 kielichów</small></div>
+              <div className="kpi"><span>Bez zwycięzcy</span><b>{pct(m.noWinner)}</b><small>gier: wszyscy gracze odpadli</small></div>
+              <div className="kpi"><span>Odpadnięcie</span><b>{pct(m.outRate)}</b><small>szansa, że dany gracz odpadnie w grze</small></div>
+              <div className="kpi"><span>Długość gry</span><b>{m.medRound}</b><small>rund trwa typowa gra</small></div>
+            </div>
+
+            <h3>Postacie</h3>
+            <p className="muted small">Przy {P} graczach uczciwa szansa na wygraną to {pct(fair)}. Zielony = powyżej, czerwony = wyraźnie poniżej.</p>
+            <div className="tblscroll"><table className="tbl">
+              <thead><tr><th>Postać</th><th>Szansa na wygraną</th><th>w tym bossami</th><th>w tym kielichami</th><th>Odpada</th></tr></thead>
+              <tbody>{CHARS.map(([cid, name]) => {
+                const r = res.r[cid]; const w = (r.how.kielichy || 0) + (r.how.boss || 0)
+                const cls = w >= fair * 1.08 ? 'good' : w <= fair * 0.85 ? 'bad' : ''
+                return (
+                  <tr key={cid}><td>{name}</td><td className={'c-stat ' + cls}><b>{pct(w)}</b></td>
+                    <td className="c-stat">{pct(r.how.boss)}</td><td className="c-stat">{pct(r.how.kielichy)}</td><td className="c-stat">{pct(r.how['odpadł'])}</td></tr>
+                )
+              })}</tbody>
+            </table></div>
+            <p className="muted small">„Szansa na wygraną” = w ilu grach z udziałem tej postaci to ona wygrała. Kolumny „w tym” rozbijają to na sposób wygranej.</p>
+
+            <h3>Kolejność ruchu</h3>
+            <p className="small">{m.seat.map((v, i) => `${i + 1}. gracz: ${pct(v)}`).join(' · ')}</p>
+            <p className="muted small">Szansa na wygraną zależnie od tego, kto rusza się pierwszy. Im bliżej {pct(fair)} dla każdego, tym mniejsza przewaga pierwszego gracza.</p>
+
+            <h3>Questy</h3>
+            <div className="tblscroll"><table className="tbl">
+              <thead><tr><th>Quest</th><th>Poziom</th><th>Wykonany</th><th>Typowa runda</th></tr></thead>
+              <tbody>{qList.map(([k, d]) => (
+                <tr key={k}><td>{d.name}</td><td><span className={'tier t-' + res.cfg.quests[k].tier}>{TIERS[res.cfg.quests[k].tier]}</span></td>
+                  <td className="c-stat">{pct(m.questStats[k].p)}</td><td className="c-stat">{m.questStats[k].t ?? '–'}</td></tr>
+              ))}</tbody>
+            </table></div>
+            <p className="muted small">
+              „Wykonany” = jak często gracz, który wylosował ten quest, zdążył go wykonać, zanim gra się skończyła.
+              „Typowa runda” = w której rundzie zwykle go wykonywał. Questy z jednego poziomu powinny mieć podobne wartości.
             </p>
-          )}
-          <div className="tblscroll"><table className="tbl">
-            <thead><tr><th>Postać</th>{res.multi && <th>Gier</th>}{res.multi && <th>Wygrane</th>}{Object.keys(HOW).filter(h => res.multi || h !== 'przegrana').map(h => <th key={h}>{HOW[h]}</th>)}<th>{res.multi ? 'Runda wygranej' : 'Tura wygranej'} (kielichy / bossowie)</th><th>Zgony</th><th>Eventy</th></tr></thead>
-            <tbody>{CHARS.map(([cid, name]) => { const r = res.r[cid]; return (
-              <tr key={cid}><td>{name}</td>{res.multi && <td className="c-stat">{r.n.toLocaleString('pl-PL')}</td>}{res.multi && <td className="c-stat"><b>{pct((r.how.kielichy || 0) + (r.how.boss || 0))}</b></td>}{Object.keys(HOW).filter(h => res.multi || h !== 'przegrana').map(h => <td key={h} className="c-stat">{pct(r.how[h])}</td>)}
-                <td className="c-stat">{r.medTurn.kielichy ?? '–'} / {r.medTurn.boss ?? '–'}</td><td className="c-stat">{r.deaths.toFixed(2).replace('.', ',')}</td><td className="c-stat">{(r.events || 0).toFixed(1).replace('.', ',')}</td></tr>
-            ) })}</tbody>
-          </table></div>
-          <h3>Questy: ile gier zaliczyło quest (typowa tura)</h3>
-          <div className="tblscroll"><table className="tbl">
-            <thead><tr><th>Quest</th>{CHARS.map(([c, nm]) => <th key={c}>{nm}</th>)}</tr></thead>
-            <tbody>{Object.entries(QUEST_DEFS).filter(([k]) => res.cfg.quests[k].on).map(([k, d]) => (
-              <tr key={k}><td>{d.name}</td>{CHARS.map(([c]) => <td key={c} className="c-stat">{pct(res.r[c].quests[k].p)} <span className="muted">t{res.r[c].quests[k].t ?? '–'}</span></td>)}</tr>
-            ))}</tbody>
-          </table></div>
-          <p className="muted small">W trybie „Każdy losuje N” procent questa dotyczy wszystkich gier, także tych, w których quest nie był wylosowany. W grze wieloosobowej gra kończy się, gdy ktoś wygra, więc questy innych graczy zostają niedokończone.</p>
-        </div>
-      )}
+          </div>
+        )
+      })()}
     </section>
   )
 }
