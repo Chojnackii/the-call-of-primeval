@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 import { QUEST_DEFS, defaultConfig, proposalConfig, ZONE_LABEL } from './sim/engine'
 
 const CHARS = [[1, 'Legathus'], [2, 'Epitafia'], [3, 'Ulrych'], [4, 'Azzymuth'], [5, 'Nox II']]
-const HOW = { kielichy: 'Kielichy', boss: 'Bossowie', 'odpadł': 'Odpada', limit: 'Limit tur' }
+const HOW = { kielichy: 'Kielichy', boss: 'Bossowie', przegrana: 'Wygrał ktoś inny', 'odpadł': 'Odpada', limit: 'Limit tur' }
 const pct = v => `${((v || 0) * 100).toFixed(1).replace('.', ',')}%`
 const FIELDS = {
   seria: [['n', 'liczba wygranych']], pogromca: [['n', 'liczba mobów'], ['hp', 'min. życie moba']],
@@ -49,7 +49,7 @@ export default function Simulator() {
     worker.current = w
     w.onmessage = e => {
       if (e.data.progress != null) setProgress(e.data.progress)
-      if (e.data.results) { setRes({ r: e.data.results, n, cfg }); setBusy(false); w.terminate() }
+      if (e.data.results) { setRes({ r: e.data.results, multi: e.data.multi, n, cfg }); setBusy(false); w.terminate() }
     }
     w.onerror = e => { setErr('Błąd symulacji: ' + e.message); setBusy(false) }
     w.postMessage({ cards, cfg, n, chars: CHARS.map(c => c[0]), seed: Date.now() % 100000 })
@@ -60,7 +60,7 @@ export default function Simulator() {
     <section className="panel simtool">
       <h2>Symulator</h2>
       <p className="muted small">
-        Rozgrywa wiele gier jednego gracza każdą postacią (bez pojedynków) według zasad z tej strony
+        Rozgrywa wiele gier: jednym graczem każdą postacią albo wyścig 2–4 graczy z losowymi postaciami (bez pojedynków, bo ich mechanika nie jest gotowa) według zasad z tej strony
         i aktualnych statystyk kart. Gracz gra prosto: wybiera najsilniejszą umiejętność, leczy się przy niskim życiu,
         kupuje najlepsze itemy i celowo dąży do swoich questów.
       </p>
@@ -73,7 +73,13 @@ export default function Simulator() {
             <option value="p">Propozycja poprawek</option>
           </select>
         </label>
-        <label>Liczba gier na postać
+        <label>Liczba graczy w grze
+          <select value={cfg.players} disabled={busy} onChange={e => setCfg({ ...cfg, players: +e.target.value })}>
+            <option value={1}>1 (każda postać osobno)</option>
+            {[2, 3, 4].map(v => <option key={v} value={v}>{v} (losowe postacie, wyścig)</option>)}
+          </select>
+        </label>
+        <label>{cfg.players > 1 ? 'Liczba gier' : 'Liczba gier na postać'}
           <select value={n} onChange={e => setN(+e.target.value)} disabled={busy}>
             {[1000, 10000, 50000, 100000].map(v => <option key={v} value={v}>{v.toLocaleString('pl-PL')}</option>)}
           </select>
@@ -93,11 +99,6 @@ export default function Simulator() {
             onChange={e => { const v = +e.target.value; setCfg({ ...cfg, events: v > 0, eventChance: v || cfg.eventChance }) }}>
             <option value={0}>Eventy wyłączone</option>
             {[0.25, 0.5, 0.75, 1].map(v => <option key={v} value={v}>{v * 100}%</option>)}
-          </select>
-        </label>
-        <label>Liczba graczy (event 19)
-          <select value={cfg.players} disabled={busy} onChange={e => setCfg({ ...cfg, players: +e.target.value })}>
-            {[1, 2, 3, 4].map(v => <option key={v} value={v}>{v}</option>)}
           </select>
         </label>
         <label className="check">
@@ -146,11 +147,18 @@ export default function Simulator() {
 
       {res && (
         <div className="simres">
-          <h3>Wynik ({res.n.toLocaleString('pl-PL')} gier na postać)</h3>
+          <h3>Wynik ({res.n.toLocaleString('pl-PL')} {res.multi ? `gier po ${res.cfg.players} graczy` : 'gier na postać'})</h3>
+          {res.multi && (
+            <p className="small">
+              Typowo gra kończy się w <b>{res.multi.medRound}. rundzie</b>.
+              Szansa wygranej według kolejności ruchu: {res.multi.seat.map((v, i) => `${i + 1}. gracz ${pct(v)}`).join(', ')}.
+              {res.multi.noWinner > 0 && ` Gry bez zwycięzcy: ${pct(res.multi.noWinner)}.`}
+            </p>
+          )}
           <div className="tblscroll"><table className="tbl">
-            <thead><tr><th>Postać</th>{Object.keys(HOW).map(h => <th key={h}>{HOW[h]}</th>)}<th>Tura wygranej (kielichy / bossowie)</th><th>Zgony</th><th>Eventy</th></tr></thead>
+            <thead><tr><th>Postać</th>{res.multi && <th>Gier</th>}{res.multi && <th>Wygrane</th>}{Object.keys(HOW).filter(h => res.multi || h !== 'przegrana').map(h => <th key={h}>{HOW[h]}</th>)}<th>{res.multi ? 'Runda wygranej' : 'Tura wygranej'} (kielichy / bossowie)</th><th>Zgony</th><th>Eventy</th></tr></thead>
             <tbody>{CHARS.map(([cid, name]) => { const r = res.r[cid]; return (
-              <tr key={cid}><td>{name}</td>{Object.keys(HOW).map(h => <td key={h} className="c-stat">{pct(r.how[h])}</td>)}
+              <tr key={cid}><td>{name}</td>{res.multi && <td className="c-stat">{r.n.toLocaleString('pl-PL')}</td>}{res.multi && <td className="c-stat"><b>{pct((r.how.kielichy || 0) + (r.how.boss || 0))}</b></td>}{Object.keys(HOW).filter(h => res.multi || h !== 'przegrana').map(h => <td key={h} className="c-stat">{pct(r.how[h])}</td>)}
                 <td className="c-stat">{r.medTurn.kielichy ?? '–'} / {r.medTurn.boss ?? '–'}</td><td className="c-stat">{r.deaths.toFixed(2).replace('.', ',')}</td><td className="c-stat">{(r.events || 0).toFixed(1).replace('.', ',')}</td></tr>
             ) })}</tbody>
           </table></div>
@@ -161,7 +169,7 @@ export default function Simulator() {
               <tr key={k}><td>{d.name}</td>{CHARS.map(([c]) => <td key={c} className="c-stat">{pct(res.r[c].quests[k].p)} <span className="muted">t{res.r[c].quests[k].t ?? '–'}</span></td>)}</tr>
             ))}</tbody>
           </table></div>
-          <p className="muted small">W trybie „Każdy losuje N” procent questa dotyczy wszystkich gier, także tych, w których quest nie był wylosowany.</p>
+          <p className="muted small">W trybie „Każdy losuje N” procent questa dotyczy wszystkich gier, także tych, w których quest nie był wylosowany. W grze wieloosobowej gra kończy się, gdy ktoś wygra, więc questy innych graczy zostają niedokończone.</p>
         </div>
       )}
     </section>

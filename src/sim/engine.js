@@ -52,6 +52,8 @@ export function proposalConfig() {
   return c
 }
 
+const shuffle = (arr, R) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+
 export function rng(seed) {
   let a = seed >>> 0
   return () => {
@@ -68,7 +70,7 @@ const zoneOf = f => { for (let i = 0; i < 5; i++) if (f >= ZONE_FIELDS[i][0] && 
 const itemValue = (C, i) => num(C[i].atk) * 3 + num(C[i].hp) + num(C[i].agi) * 2
 
 // cards: { [id]: { atk, hp, agi } } (wartości jak w bazie: liczby jako tekst, '-' lub null = brak)
-export function playOne(C, cid, cfg, R) {
+export function createPlayer(C, cid, cfg, R, game) {
   const d6 = () => 1 + Math.floor(R() * 6)
   const pick = arr => arr[Math.floor(R() * arr.length)]
   const Q = cfg.quests
@@ -82,7 +84,7 @@ export function playOne(C, cid, cfg, R) {
     field: 1, tokens: 3, coins: cid === 3 ? 0 : 2, cap: cid === 3 ? 60 : 40, items: [],
     itemDeck: Object.fromEntries(ZONES.map(z => [z, range(ITEMS[z])])),
     mobDeck: Object.fromEntries(ZONES.map(z => [z, range(MOBS[z])])),
-    done: {}, turn: 0, skip: 0, back: 0, dbl: false, extra: false, forceFight: false, nextHpMinus: 0, events: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0,
+    done: {}, turn: 0, goSecond: false, skip: 0, back: 0, dbl: false, extra: false, forceFight: false, nextHpMinus: 0, events: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0,
   }
   const bAtk = num(C[cid].atk), bHp = num(C[cid].hp), bAgi = cid === 4 ? 1 : num(C[cid].agi)
   const sum = k => p.items.reduce((s, i) => s + num(C[i][k]), 0)
@@ -149,7 +151,8 @@ export function playOne(C, cid, cfg, R) {
     if (hpIn == null && p.nextHpMinus) { hp = Math.max(1, hp - p.nextHpMinus); p.nextHpMinus = 0 }
     let fury = 0, dodge = 0, half = false, armor = false, turns = 0
     const used = new Set()
-    const first = cid === 4 ? true : PR !== magi ? PR > magi : d6() >= 4
+    let first = cid === 4 ? true : PR !== magi ? PR > magi : d6() >= 4
+    if (p.goSecond) { first = false; p.goSecond = false }
     const dbl = PR >= 2 * magi
     const ev = k => {
       const PRx = PR + fury
@@ -266,21 +269,21 @@ export function playOne(C, cid, cfg, R) {
       case 3: if (p.coins >= 1) { p.coins -= 1; p.extra = true } break
       case 4: break                                        // grzyb ±5 pól: średnio zero, gracz nie je
       case 5: if (p.items.length < 5) { p.skip++; if (R() < 0.5) tryGain(drawItem(zi)) } break
-      case 6: break                                        // zaraza działa na innych graczy
+      case 6: for (const o of (game ? game.players.filter(o => o !== self && !o.out) : [])) if (Math.abs(o.p.field - p.field) <= 2) o.p.goSecond = true; break
       case 7: break                                        // gracz nie płaci rolnikowi
       case 8: if (maxhp() >= 25) addCoins(5); break
       case 9: if (!(agi() > 7 || atk() > 20)) p.skip++; break
       case 10: break                                       // halucynacja bez skutków
-      case 11: {                                           // licytacja: gracz kupuje po cenie strefy, jeśli item jest lepszy
+      case 11: {                                           // licytacja: wszyscy gracze licytują
         const i = randomItemAnyZone(3)
-        if (i != null) {
-          const price = PRICE[ITEM_ZONE[i]]
-          if (p.coins >= price && itemValue(C, i) > worstVal()) {
-            p.coins -= price
-            if (p.items.length >= 5) sell(p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b)), false)
-            gainItem(i)
-          } else p.itemDeck[ITEM_ZONE[i]].push(i)
-        }
+        if (i == null) break
+        const all = [self, ...(game ? game.players.filter(o => o !== self && !o.out) : [])]
+        const bids = all.map(o => [o, o.wants(i) ? Math.min(o.p.coins, PRICE[ITEM_ZONE[i]] * 2) : 0]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1])
+        p.itemDeck[ITEM_ZONE[i]].push(i)
+        if (!bids.length) break
+        const [win, top] = bids[0]
+        const pay = bids.length > 1 ? Math.min(top, bids[1][1] + 1) : 1
+        win.buyExternal(i, pay)
         break
       }
       case 12: shop(zi); break
@@ -292,9 +295,19 @@ export function playOne(C, cid, cfg, R) {
         break
       }
       case 16: if (atk() <= 20) p.coins = Math.max(0, p.coins - 6); break
-      case 17: p.forceFight = true; break
+      case 17: p.forceFight = true; for (const o of (game ? game.players.filter(o => o !== self && !o.out) : [])) o.p.forceFight = true; break
       case 18: if (p.items.includes(44)) p.skip += 3; break
-      case 19: if (R() < 1 / Math.max(1, cfg.players)) addCoins(5); break
+      case 19: {                                           // wszyscy rzucają 2 kostkami, remis = rzut ponownie
+        let pool = game ? [self, ...(game ? game.players.filter(o => o !== self && !o.out) : [])] : [self]
+        if (!game) { if (R() < 1 / Math.max(1, cfg.players)) addCoins(5); break }
+        while (pool.length > 1) {
+          const rolls = pool.map(o => [o, d6() + d6()])
+          const mx = Math.max(...rolls.map(x => x[1]))
+          pool = rolls.filter(x => x[1] === mx).map(x => x[0])
+        }
+        pool[0].addCoins(5)
+        break
+      }
       case 20: {                                           // kradzież z posągu, jeśli item się opłaca
         {
           const i = randomItemAnyZone(3)
@@ -357,15 +370,57 @@ export function playOne(C, cid, cfg, R) {
     return null
   }
 
-  while (p.turn < 400) {
+  const takeTurn = () => {
     p.turn++
-    if (p.skip > 0) { p.skip--; continue }
+    if (p.turn > 400) return end('limit')
+    if (p.skip > 0) { p.skip--; return null }
     let r = step()
     if (r) return r
     let guard = 0
     while (p.extra && guard++ < 5) { p.extra = false; r = step(); if (r) return r }
+    return null
   }
-  return end('limit')
+  const self = {
+    cid, p, out: false, takeTurn, addCoins, end,
+    wants: i => itemValue(C, i) > worstVal() && !p.items.includes(i),
+    buyExternal: (i, pay) => {
+      p.coins -= pay
+      const d = p.itemDeck[ITEM_ZONE[i]]; if (d.includes(i)) d.splice(d.indexOf(i), 1)
+      if (p.items.length >= 5) sell(p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b)), false)
+      gainItem(i)
+    },
+  }
+  return self
+}
+
+export function playOne(C, cid, cfg, R) {
+  const pl = createPlayer(C, cid, cfg, R, null)
+  for (;;) { const r = pl.takeTurn(); if (r) return r }
+}
+
+// Gra wieloosobowa: gracze ruszają się po kolei, wygrywa pierwszy, kto zdobędzie kielichy albo pokona bossów.
+export function playGame(C, chars, cfg, R) {
+  const game = { players: [] }
+  const order = shuffle(chars, R)
+  for (const cid of order) game.players.push(createPlayer(C, cid, cfg, R, game))
+  const res = new Map()
+  for (let round = 1; round <= 400; round++) {
+    for (const pl of game.players) {
+      if (pl.out) continue
+      const r = pl.takeTurn()
+      if (!r) continue
+      if (r.how === 'kielichy' || r.how === 'boss') {
+        res.set(pl.cid, r)
+        for (const o of game.players) if (o !== pl && !res.has(o.cid)) res.set(o.cid, { ...o.end(o.out ? 'odpadł' : 'przegrana'), round })
+        return { results: res, round, winner: pl.cid, order: order.map(Number) }
+      }
+      pl.out = true
+      res.set(pl.cid, r)
+      if (game.players.every(o => o.out)) return { results: res, round, winner: null, order }
+    }
+  }
+  for (const o of game.players) if (!res.has(o.cid)) res.set(o.cid, o.end('limit'))
+  return { results: res, round: 400, winner: null, order }
 }
 
 // Zbiorcze statystyki dla jednej postaci
@@ -389,4 +444,44 @@ export function runMany(C, cid, cfg, n, seed, onProgress) {
     quests: Object.fromEntries(Object.keys(QUEST_DEFS).map(q => [q, { p: (qCount[q] || 0) / n, t: med(qTurns[q]) }])),
     deaths: deaths / n, fights: fights / n, events: events / n,
   }
+}
+
+// Wiele gier wieloosobowych; postacie losowane bez powtórzeń z `pool`
+export function runMulti(C, cfg, n, seed, onProgress, pool = [1, 2, 3, 4, 5]) {
+  const R = rng(seed)
+  const k = Math.min(cfg.players, pool.length)
+  const agg = Object.fromEntries(pool.map(c => [c, { games: 0, how: {}, turnsBy: {}, qCount: {}, qTurns: {}, deaths: 0, fights: 0, events: 0, seatWins: Array(k).fill(0), seatGames: Array(k).fill(0) }]))
+  const rounds = []; let noWinner = 0
+  for (let g = 0; g < n; g++) {
+    const chars = shuffle(pool, R).slice(0, k)
+    const { results, round, winner, order } = playGame(C, chars, cfg, R)
+    rounds.push(round); if (winner == null) noWinner++
+    order.forEach((cid, seat) => { agg[cid].seatGames[seat]++; if (winner === cid) agg[cid].seatWins[seat]++ })
+    for (const [cid, r] of results) {
+      const a = agg[cid]; a.games++
+      a.how[r.how] = (a.how[r.how] || 0) + 1
+      ;(a.turnsBy[r.how] ||= []).push(r.turn)
+      a.deaths += r.deaths; a.fights += r.fights; a.events += r.events || 0
+      for (const [q, t] of Object.entries(r.done)) { a.qCount[q] = (a.qCount[q] || 0) + 1; (a.qTurns[q] ||= []).push(t) }
+    }
+    if (onProgress && g % 1000 === 999) onProgress(g + 1)
+  }
+  const med = a => { if (!a?.length) return null; const s = Int32Array.from(a).sort(); return s[s.length >> 1] }
+  const out = {}
+  for (const [cid, a] of Object.entries(agg)) {
+    const m = a.games || 1
+    out[cid] = {
+      n: a.games,
+      how: Object.fromEntries(Object.entries(a.how).map(([h, v]) => [h, v / m])),
+      medTurn: Object.fromEntries(Object.entries(a.turnsBy).map(([h, v]) => [h, med(v)])),
+      quests: Object.fromEntries(Object.keys(QUEST_DEFS).map(q => [q, { p: (a.qCount[q] || 0) / m, t: med(a.qTurns[q]) }])),
+      deaths: a.deaths / m, fights: a.fights / m, events: a.events / m,
+    }
+  }
+  const seat = Array(k).fill(0).map((_, i) => {
+    let w = 0, g = 0
+    for (const a of Object.values(agg)) { w += a.seatWins[i]; g += a.seatGames[i] }
+    return g ? w / g : 0
+  })
+  return { perChar: out, medRound: med(rounds), noWinner: noWinner / n, seat }
 }
