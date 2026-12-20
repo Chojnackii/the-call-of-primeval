@@ -1,11 +1,11 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-20 (8)'
+export const RULES_VERSION = '2026-12-20 (9)'
 
 export const RULES = [
   {
     id: 'overview', title: '1. Obraz całości',
     items: [
-      { s: 'ok', t: 'Gracze: od 1 do 4 graczy oraz Game Master (GM), który prowadzi rozgrywkę.' },
+      { s: 'ok', t: 'Gracze: od 2 do 4 graczy oraz Game Master (GM), który prowadzi rozgrywkę.' },
       { s: 'ok', t: 'Zwycięstwo, sposób 1: dojść do ostatniego pola planszy i pokonać bossa.' },
       { s: 'ok', t: 'Zwycięstwo, sposób 2: zebrać wszystkie 5 kielichów żywiołów.' },
     ],
