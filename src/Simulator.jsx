@@ -60,7 +60,7 @@ export default function Simulator() {
     <section className="panel simtool">
       <h2>Symulator</h2>
       <p className="muted small">
-        Rozgrywa wiele gier jednego gracza każdą postacią (bez pojedynków i eventów) według zasad z tej strony
+        Rozgrywa wiele gier jednego gracza każdą postacią (bez pojedynków) według zasad z tej strony
         i aktualnych statystyk kart. Gracz gra prosto: wybiera najsilniejszą umiejętność, leczy się przy niskim życiu,
         kupuje najlepsze itemy i celowo dąży do swoich questów.
       </p>
@@ -87,6 +87,18 @@ export default function Simulator() {
         <label>N (wymagane kielichy)
           <input type="number" min="1" max="10" value={cfg.need} disabled={busy}
             onChange={e => setCfg({ ...cfg, need: Math.max(1, Math.min(10, +e.target.value || 1)) })} />
+        </label>
+        <label>Szansa eventu przy „Przejściu”
+          <select value={cfg.events ? cfg.eventChance : 0} disabled={busy}
+            onChange={e => { const v = +e.target.value; setCfg({ ...cfg, events: v > 0, eventChance: v || cfg.eventChance }) }}>
+            <option value={0}>Eventy wyłączone</option>
+            {[0.25, 0.5, 0.75, 1].map(v => <option key={v} value={v}>{v * 100}%</option>)}
+          </select>
+        </label>
+        <label>Liczba graczy (event 19)
+          <select value={cfg.players} disabled={busy} onChange={e => setCfg({ ...cfg, players: +e.target.value })}>
+            {[1, 2, 3, 4].map(v => <option key={v} value={v}>{v}</option>)}
+          </select>
         </label>
         <label className="check">
           <input type="checkbox" checked={cfg.questsEndGame} disabled={busy}
@@ -136,10 +148,10 @@ export default function Simulator() {
         <div className="simres">
           <h3>Wynik ({res.n.toLocaleString('pl-PL')} gier na postać)</h3>
           <div className="tblscroll"><table className="tbl">
-            <thead><tr><th>Postać</th>{Object.keys(HOW).map(h => <th key={h}>{HOW[h]}</th>)}<th>Tura wygranej (kielichy / bossowie)</th><th>Zgony</th></tr></thead>
+            <thead><tr><th>Postać</th>{Object.keys(HOW).map(h => <th key={h}>{HOW[h]}</th>)}<th>Tura wygranej (kielichy / bossowie)</th><th>Zgony</th><th>Eventy</th></tr></thead>
             <tbody>{CHARS.map(([cid, name]) => { const r = res.r[cid]; return (
               <tr key={cid}><td>{name}</td>{Object.keys(HOW).map(h => <td key={h} className="c-stat">{pct(r.how[h])}</td>)}
-                <td className="c-stat">{r.medTurn.kielichy ?? '–'} / {r.medTurn.boss ?? '–'}</td><td className="c-stat">{r.deaths.toFixed(2).replace('.', ',')}</td></tr>
+                <td className="c-stat">{r.medTurn.kielichy ?? '–'} / {r.medTurn.boss ?? '–'}</td><td className="c-stat">{r.deaths.toFixed(2).replace('.', ',')}</td><td className="c-stat">{(r.events || 0).toFixed(1).replace('.', ',')}</td></tr>
             ) })}</tbody>
           </table></div>
           <h3>Questy: ile gier zaliczyło quest (typowa tura)</h3>
