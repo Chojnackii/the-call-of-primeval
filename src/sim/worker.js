@@ -4,7 +4,7 @@ self.onmessage = e => {
   const { cfg, n, chars, seed } = e.data
   const cards = structuredClone(e.data.cards)
   for (const [id, o] of Object.entries(cfg.statOverrides || {})) if (cards[id]) for (const [k, v] of Object.entries(o)) if (v !== '' && v != null) cards[id][k] = String(v)
-  if (cfg.players > 1) {
+  {
     const r = runMulti(cards, cfg, n, seed, k => self.postMessage({ progress: k / n }), chars)
     self.postMessage({ results: r.perChar, multi: { medRound: r.medRound, noWinner: r.noWinner, seat: r.seat } })
     return

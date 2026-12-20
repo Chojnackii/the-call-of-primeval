@@ -476,3 +476,7 @@ button.save { width: 100%; padding: .75rem; font-size: 1rem; }
 .simtool .inline { display: flex; gap: .7rem; align-items: center; margin-top: .4rem; }
 
 .simres .tbl { font-size: .8rem; } .simres .tbl th, .simres .tbl td { padding: .35rem .4rem; }
+
+.qtop { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.tier { font-size: .78rem !important; padding: .2rem .35rem !important; }
+.t-easy { color: #5fd3b0 !important; } .t-medium { color: #e0b341 !important; } .t-hard { color: #f0607a !important; }

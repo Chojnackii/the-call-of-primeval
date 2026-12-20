@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
-import { QUEST_DEFS, defaultConfig, proposalConfig, ZONE_LABEL } from './sim/engine'
+import { QUEST_DEFS, TIERS, defaultConfig, initialConfig, ZONE_LABEL } from './sim/engine'
 
 const CHARS = [[1, 'Legathus'], [2, 'Epitafia'], [3, 'Ulrych'], [4, 'Azzymuth'], [5, 'Nox II']]
 const HOW = { kielichy: 'Kielichy', boss: 'Bossowie', przegrana: 'Wygrał ktoś inny', 'odpadł': 'Odpada', limit: 'Limit tur' }
 const pct = v => `${((v || 0) * 100).toFixed(1).replace('.', ',')}%`
 const FIELDS = {
+  kupiec: [['n', 'kupionych']], poszuk: [['n', 'itemów ze skrzyń']], proba: [['n', 'wygranych'], ['zone', 'od strefy', 'zone']],
+  mysliwy: [['zones', 'stref']], skarbnik: [['coins', 'monet']], wlosek: [['hp', 'maks. życie']], kolekcj: [['n', 'itemów z jednej strefy']],
+  bogacz: [['coins', 'monet']], inwestor: [['n', 'itemów'], ['zone', 'strefa', 'zone']], mecenas: [['coins', 'monet']],
   seria: [['n', 'liczba wygranych']], pogromca: [['n', 'liczba mobów'], ['hp', 'min. życie moba']],
   mistrz: [['n', 'różnych umiejętności']], wytrwaly: [['turns', 'min. tur'], ['zone', 'od strefy', 'zone']],
   nietkniety: [['zone', 'strefa', 'zone']], bez: [['zones', 'stref z rzędu']],
@@ -60,22 +63,21 @@ export default function Simulator() {
     <section className="panel simtool">
       <h2>Symulator</h2>
       <p className="muted small">
-        Rozgrywa wiele gier: jednym graczem każdą postacią albo wyścig 2–4 graczy z losowymi postaciami (bez pojedynków, bo ich mechanika nie jest gotowa) według zasad z tej strony
+        Rozgrywa wiele gier na 2–4 graczy z losowymi postaciami (bez pojedynków, bo ich mechanika nie jest gotowa) według zasad z tej strony
         i aktualnych statystyk kart. Gracz gra prosto: wybiera najsilniejszą umiejętność, leczy się przy niskim życiu,
         kupuje najlepsze itemy i celowo dąży do swoich questów.
       </p>
 
       <div className="simgrid">
         <label>Gotowe ustawienia
-          <select defaultValue="" disabled={busy} onChange={e => { if (e.target.value) setCfg(e.target.value === 'p' ? proposalConfig() : defaultConfig()); e.target.value = '' }}>
+          <select defaultValue="" disabled={busy} onChange={e => { if (e.target.value) setCfg(e.target.value === 'p' ? initialConfig() : defaultConfig()); e.target.value = '' }}>
             <option value="">Wybierz…</option>
-            <option value="d">Obecne questy (dowolne 5 z 10)</option>
-            <option value="p">Propozycja balansu (65 / 30 / 5)</option>
+            <option value="d">Po strojeniu (cel 65 / 30 / 5)</option>
+            <option value="p">Wartości wyjściowe (przed strojeniem)</option>
           </select>
         </label>
         <label>Liczba graczy w grze
           <select value={cfg.players} disabled={busy} onChange={e => setCfg({ ...cfg, players: +e.target.value })}>
-            <option value={1}>1 (każda postać osobno)</option>
             {[2, 3, 4].map(v => <option key={v} value={v}>{v} (losowe postacie, wyścig)</option>)}
           </select>
         </label>
@@ -86,12 +88,13 @@ export default function Simulator() {
         </label>
         <label>Questy
           <select value={cfg.mode} onChange={e => setCfg({ ...cfg, mode: e.target.value })} disabled={busy}>
+            <option value="tiers">Poziomy: 3 łatwe, 1 średni, 1 trudny (wszystkie wymagane)</option>
+            <option value="draw">Każdy losuje N z całej puli i musi wykonać wszystkie</option>
             <option value="any">Każdy ma wszystkie, wystarczy dowolne N</option>
-            <option value="draw">Każdy losuje N i musi wykonać wszystkie</option>
           </select>
         </label>
-        <label>N (wymagane kielichy)
-          <input type="number" min="1" max="10" value={cfg.need} disabled={busy}
+        <label>N (dla trybów bez poziomów)
+          <input type="number" min="1" max="10" value={cfg.need} disabled={busy || cfg.mode === 'tiers'}
             onChange={e => setCfg({ ...cfg, need: Math.max(1, Math.min(10, +e.target.value || 1)) })} />
         </label>
         <label>Szansa eventu przy „Przejściu”
@@ -110,12 +113,17 @@ export default function Simulator() {
 
       <details className="qedit">
         <summary>Ustawienia questów</summary>
-        {Object.entries(QUEST_DEFS).map(([k, d]) => (
+        {Object.entries(QUEST_DEFS).sort((a, b) => Object.keys(TIERS).indexOf(cfg.quests[a[0]].tier) - Object.keys(TIERS).indexOf(cfg.quests[b[0]].tier)).map(([k, d]) => (
           <div key={k} className="qrow">
-            <label className="check">
-              <input type="checkbox" checked={cfg.quests[k].on} disabled={busy} onChange={e => setQ(k, { on: e.target.checked })} />
-              <b>{d.name}</b>
-            </label>
+            <div className="qtop">
+              <label className="check">
+                <input type="checkbox" checked={cfg.quests[k].on} disabled={busy} onChange={e => setQ(k, { on: e.target.checked })} />
+                <b>{d.name}</b>
+              </label>
+              <select className={'tier t-' + cfg.quests[k].tier} value={cfg.quests[k].tier} disabled={busy} onChange={e => setQ(k, { tier: e.target.value })} aria-label="Poziom">
+                {Object.entries(TIERS).map(([t, l]) => <option key={t} value={t}>{l}</option>)}
+              </select>
+            </div>
             <span className="muted small">{d.text(cfg.quests[k])}</span>
             <div className="qparams">
               {FIELDS[k].map(([f, label, kind]) => (

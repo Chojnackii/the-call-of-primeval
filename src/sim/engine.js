@@ -14,40 +14,50 @@ const range = ([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)
 const ITEM_ZONE = {}
 for (const z of ZONES) for (const i of range(ITEMS[z])) ITEM_ZONE[i] = z
 
+export const TIERS = { easy: 'Łatwy', medium: 'Średni', hard: 'Trudny' }
 export const QUEST_DEFS = {
-  seria:     { name: 'Seria zwycięstw',      p: { n: 3 },                 text: p => `Wygraj ${p.n} walki z rzędu.` },
-  pogromca:  { name: 'Pogromca',             p: { n: 3, hp: 100 },        text: p => `Pokonaj ${p.n} moby z co najmniej ${p.hp} życia.` },
-  mistrz:    { name: 'Mistrz umiejętności',  p: { n: 3 },                 text: p => `W jednej walce użyj ${p.n} różnych umiejętności.` },
-  wytrwaly:  { name: 'Wytrwały',             p: { turns: 5, zone: 0 },    text: p => `Wygraj walkę trwającą co najmniej ${p.turns} tur (od strefy ${ZONE_LABEL[p.zone]}).` },
-  nietkniety:{ name: 'Nietknięty',           p: { zone: 3 },              text: p => `Wejdź do strefy ${ZONE_LABEL[p.zone]} z 3 żetonami życia.` },
-  bez:       { name: 'Bez potknięcia',       p: { zones: 1 },             text: p => `Przejdź ${p.zones} ${p.zones === 1 ? 'strefę' : 'strefy z rzędu'} (od Thety) bez zużycia żetonu.` },
-  handlarz:  { name: 'Handlarz',             p: { n: 3, auto: 1 },        text: p => `Sprzedaj ${p.n} itemy${p.auto ? '' : ' w sklepie (automatyczna sprzedaż się nie liczy)'}.` },
-  danina:    { name: 'Danina',               p: { coins: 20 },            text: p => `Oddaj GM-owi ${p.coins} monet naraz.` },
-  zbieracz:  { name: 'Zbieracz',             p: { n: 6 },                 text: p => `Zdobądź łącznie ${p.n} itemów.` },
-  wszech:    { name: 'Wszechstronny',        p: { zones: 3 },             text: p => `Miej naraz itemy z ${p.zones} różnych stref.` },
+  handlarz:  { tier: 'easy',   name: 'Handlarz',             p: { n: 3, auto: 0 },     text: p => `Sprzedaj ${p.n} itemy${p.auto ? '' : ' w sklepie (automatyczna sprzedaż się nie liczy)'}.` },
+  zbieracz:  { tier: 'easy',   name: 'Zbieracz',             p: { n: 8 },              text: p => `Zdobądź łącznie ${p.n} itemów.` },
+  wszech:    { tier: 'easy',   name: 'Wszechstronny',        p: { zones: 3 },          text: p => `Miej naraz itemy z ${p.zones} różnych stref.` },
+  danina:    { tier: 'easy',   name: 'Danina',               p: { coins: 20 },         text: p => `Oddaj GM-owi ${p.coins} monet naraz.` },
+  seria:     { tier: 'easy',   name: 'Seria zwycięstw',      p: { n: 4 },              text: p => `Wygraj ${p.n} walki z rzędu.` },
+  kupiec:    { tier: 'easy',   name: 'Kupiec',               p: { n: 4 },              text: p => `Kup łącznie ${p.n} itemy w sklepach.` },
+  poszuk:    { tier: 'easy',   name: 'Poszukiwacz skarbów',  p: { n: 3 },              text: p => `Zdobądź ze skrzyń łącznie ${p.n} itemy.` },
+  proba:     { tier: 'easy',   name: 'Próba siły',           p: { n: 2, zone: 1 },     text: p => `Wygraj ${p.n} walki bez umiejętności (od strefy ${ZONE_LABEL[p.zone]}).` },
+  mysliwy:   { tier: 'easy',   name: 'Myśliwy stref',        p: { zones: 3 },          text: p => `Pokonaj moba w ${p.zones} różnych strefach.` },
+  skarbnik:  { tier: 'easy',   name: 'Skarbnik',             p: { coins: 30 },         text: p => `Miej naraz ${p.coins} monet.` },
+  wlosek:    { tier: 'easy',   name: 'Na włosku',            p: { hp: 10 },            text: p => `Wygraj walkę, mając na koniec najwyżej ${p.hp} życia.` },
+  kolekcj:   { tier: 'easy',   name: 'Kolekcjoner strefy',   p: { n: 3 },              text: p => `Miej naraz ${p.n} itemy z tej samej strefy.` },
+  mistrz:    { tier: 'medium', name: 'Mistrz umiejętności',  p: { n: 3 },              text: p => `W jednej walce użyj ${p.n} różnych umiejętności.` },
+  bez:       { tier: 'medium', name: 'Bez potknięcia',       p: { zones: 2 },          text: p => `Przejdź ${p.zones} ${p.zones === 1 ? 'strefę' : 'strefy z rzędu'} (od Thety) bez zużycia żetonu.` },
+  pogromca:  { tier: 'medium', name: 'Pogromca',             p: { n: 3, hp: 100 },     text: p => `Pokonaj ${p.n} moby z co najmniej ${p.hp} życia.` },
+  bogacz:    { tier: 'medium', name: 'Bogacz',               p: { coins: 40 },         text: p => `Miej naraz ${p.coins} monet.` },
+  nietkniety:{ tier: 'hard',   name: 'Nietknięty',           p: { zone: 4 },           text: p => `Wejdź do strefy ${ZONE_LABEL[p.zone]} z 3 żetonami życia.` },
+  wytrwaly:  { tier: 'hard',   name: 'Wytrwały',             p: { turns: 7, zone: 3 }, text: p => `Wygraj walkę trwającą co najmniej ${p.turns} tur (od strefy ${ZONE_LABEL[p.zone]}).` },
+  inwestor:  { tier: 'hard',   name: 'Inwestor',             p: { n: 1, zone: 4 },     text: p => `Kup ${p.n === 1 ? 'item' : p.n + ' itemy'} ze strefy ${ZONE_LABEL[p.zone]}.` },
+  mecenas:   { tier: 'hard',   name: 'Mecenas',              p: { coins: 60 },         text: p => `Wydaj łącznie ${p.coins} monet w sklepach i na licytacjach.` },
 }
+
+// Ustawienia po strojeniu (nadpisywane po symulacjach)
+export const TUNED = {"handlarz": {"n": 5}, "zbieracz": {"n": 12}, "wszech": {"zones": 3}, "danina": {"coins": 20}, "seria": {"n": 5}, "kupiec": {"n": 7}, "poszuk": {"n": 2}, "proba": {"n": 1, "zone": 1}, "mysliwy": {"zones": 3}, "skarbnik": {"coins": 25}, "wlosek": {"hp": 10}, "kolekcj": {"n": 5}, "mistrz": {"n": 3}, "bez": {"zones": 2}, "bogacz": {"coins": 40}, "nietkniety": {"zone": 4, "tier": "medium"}, "pogromca": {"n": 4, "hp": 150, "tier": "hard"}, "wytrwaly": {"turns": 8, "zone": 3}, "inwestor": {"n": 2}, "mecenas": {"coins": 110}}
 
 export function defaultConfig() {
   return {
-    mode: 'any',          // 'any' = wszyscy mają 10 questów, wygrywa dowolne `need`; 'draw' = każdy losuje `need` i musi wykonać wszystkie
+    mode: 'tiers',        // 'tiers' = losowanie według poziomów; 'draw' = każdy losuje `need` z całej puli; 'any' = wszyscy mają wszystkie, wystarczy `need`
+    tiers: { easy: 3, medium: 1, hard: 1 },
     need: 5,
     questsEndGame: true,
     events: true,         // eventy przy karcie „Przejście”
     eventChance: 0.5,     // jak często GM losuje event (reszta: nic się nie dzieje)
-    players: 4,           // liczba graczy (wpływa na event 19)
+    players: 4,           // liczba graczy w grze (2–4)
     statOverrides: {},    // zmiany statystyk postaci tylko w symulacji, np. { 3: { hp: '28' } }
-    quests: Object.fromEntries(Object.entries(QUEST_DEFS).map(([k, d]) => [k, { on: true, ...d.p }])),
+    quests: Object.fromEntries(Object.entries(QUEST_DEFS).map(([k, d]) => [k, { on: true, tier: d.tier, ...d.p, ...(TUNED?.[k] || {}) }])),
   }
 }
-
-// Propozycja balansu (cel: bossowie 65%, kielichy 30%, odpadnięcie 5%) – do zatwierdzenia
-export function proposalConfig() {
+// wartości wyjściowe (przed strojeniem)
+export function initialConfig() {
   const c = defaultConfig()
-  c.mode = 'draw'
-  const q = { seria: { n: 6 }, pogromca: { n: 4, hp: 250 }, mistrz: { n: 4 }, wytrwaly: { turns: 7, zone: 3 },
-    nietkniety: { zone: 4 }, bez: { zones: 3 }, handlarz: { n: 3, auto: 0 }, danina: { coins: 20 }, zbieracz: { n: 10 }, wszech: { zones: 3 } }
-  for (const [k, v] of Object.entries(q)) Object.assign(c.quests[k], v)
-  c.statOverrides = { 3: { hp: '28' } }
+  c.quests = Object.fromEntries(Object.entries(QUEST_DEFS).map(([k, d]) => [k, { on: true, tier: d.tier, ...d.p }]))
   return c
 }
 
@@ -78,12 +88,18 @@ export function createPlayer(C, cid, cfg, R, game) {
   if (cfg.mode === 'draw') {
     const pool = [...active]; need = new Set()
     while (need.size < Math.min(cfg.need, pool.length)) need.add(pool.splice(Math.floor(R() * pool.length), 1)[0])
+  } else if (cfg.mode === 'tiers') {
+    need = new Set()
+    for (const [t, k] of Object.entries(cfg.tiers)) {
+      const pool = active.filter(q => (Q[q].tier || QUEST_DEFS[q].tier) === t)
+      for (let i = 0; i < k && pool.length; i++) need.add(pool.splice(Math.floor(R() * pool.length), 1)[0])
+    }
   }
   const p = {
     field: 1, tokens: 3, coins: cid === 3 ? 0 : 2, cap: cid === 3 ? 60 : 40, items: [],
     itemDeck: Object.fromEntries(ZONES.map(z => [z, range(ITEMS[z])])),
     mobDeck: Object.fromEntries(ZONES.map(z => [z, range(MOBS[z])])),
-    done: {}, turn: 0, goSecond: false, skip: 0, back: 0, dbl: false, extra: false, forceFight: false, nextHpMinus: 0, events: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0,
+    done: {}, turn: 0, goSecond: false, skip: 0, back: 0, dbl: false, extra: false, forceFight: false, nextHpMinus: 0, events: 0, streak: 0, big: 0, sold: 0, gained: 0, zoneClean: true, cleanRun: 0, deaths: 0, fights: 0, bought: 0, invBought: 0, spent: 0, chestItems: 0, noSkillWins: 0, huntZones: new Set(),
   }
   const bAtk = num(C[cid].atk), bHp = num(C[cid].hp), bAgi = cid === 4 ? 1 : num(C[cid].agi)
   const sum = k => p.items.reduce((s, i) => s + num(C[i][k]), 0)
@@ -91,12 +107,15 @@ export function createPlayer(C, cid, cfg, R, game) {
   const quest = k => { if (Q[k]?.on && !(k in p.done)) p.done[k] = p.turn }
   const finished = () => need ? [...need].every(k => k in p.done) : Object.keys(p.done).length >= cfg.need
 
+  const wants = k => Q[k]?.on && !(k in p.done) && (!need || need.has(k))
+  const holdCoins = () => (wants('skarbnik') ? Q.skarbnik.coins : 0) || (wants('bogacz') ? Q.bogacz.coins : 0)
   const addCoins = n => {
     p.coins = Math.min(p.cap, p.coins + n)
-    if (Q.danina.on && !('danina' in p.done) && (!need || need.has('danina')) && p.coins >= Q.danina.coins) {
-      p.coins -= Q.danina.coins; quest('danina')
-    }
+    if (p.coins >= Q.skarbnik.coins) quest('skarbnik')
+    if (p.coins >= Q.bogacz.coins) quest('bogacz')
+    if (wants('danina') && !holdCoins() && p.coins >= Q.danina.coins) { p.coins -= Q.danina.coins; quest('danina') }
   }
+  const spend = n => { p.coins -= n; p.spent += n; if (p.spent >= Q.mecenas.coins) quest('mecenas') }
   const sell = (i, auto) => {
     p.items.splice(p.items.indexOf(i), 1)
     const z = ITEM_ZONE[i]
@@ -110,6 +129,8 @@ export function createPlayer(C, cid, cfg, R, game) {
     if (p.gained >= Q.zbieracz.n) quest('zbieracz')
     if (p.items.length > 5) sell(p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b)), true)
     if (new Set(p.items.map(x => ITEM_ZONE[x])).size >= Q.wszech.zones) quest('wszech')
+    const cnt = {}; for (const x of p.items) cnt[ITEM_ZONE[x]] = (cnt[ITEM_ZONE[x]] || 0) + 1
+    if (Math.max(0, ...Object.values(cnt)) >= Q.kolekcj.n) quest('kolekcj')
   }
   const drawItem = zi => {
     const deck = p.itemDeck[ZONES[zi]]
@@ -117,7 +138,7 @@ export function createPlayer(C, cid, cfg, R, game) {
     return deck.splice(Math.floor(R() * deck.length), 1)[0]
   }
   const reward = (zi, chest) => {
-    if (R() < 0.5) { const i = drawItem(zi); if (i != null) return gainItem(i) }
+    if (R() < 0.5) { const i = drawItem(zi); if (i != null) { if (chest && ++p.chestItems >= Q.poszuk.n) quest('poszuk'); return gainItem(i) } }
     addCoins((chest ? COIN_CHEST : COIN_FIGHT)[ZONES[zi]])
   }
   const sample = (arr, n) => { const a = [...arr], out = []; while (out.length < n && a.length) out.push(a.splice(Math.floor(R() * a.length), 1)[0]); return out }
@@ -126,21 +147,34 @@ export function createPlayer(C, cid, cfg, R, game) {
     let offer = sample(p.itemDeck[cur], 3)
     offer = offer.concat(sample(p.itemDeck[prev].filter(i => !offer.includes(i)), 2))
     offer.sort((a, b) => itemValue(C, b) - itemValue(C, a))
+    // Inwestor: kup najtańszy dostępny item z wymaganej strefy
+    if (wants('inwestor')) {
+      const inv = offer.filter(i => ITEM_ZONE[i] === ZONES[Q.inwestor.zone])
+      if (inv.length && p.coins >= PRICE[ZONES[Q.inwestor.zone]]) offer = [inv[0], ...offer.filter(i => i !== inv[0])]
+    }
+    const hold = holdCoins()
     for (const i of offer) {
+      const forInv = wants('inwestor') && ITEM_ZONE[i] === ZONES[Q.inwestor.zone]
+      if (hold && !forInv && p.coins < hold) continue        // gracz odkłada monety na quest
+      if (forInv && p.items.length >= 5 && p.coins >= PRICE[ITEM_ZONE[i]]) {
+        sell(p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b)), false)
+      }
       const price = PRICE[ITEM_ZONE[i]]
       if (p.items.length >= 5) {
         const worst = p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b))
         if (itemValue(C, i) <= itemValue(C, worst) || p.coins + PRICE[ITEM_ZONE[worst]] < price) continue
         sell(worst, false)
       }
-      if (p.coins < price || itemValue(C, i) <= 0) continue
-      p.coins -= price
+      if (p.coins < price || (itemValue(C, i) <= 0 && !forInv)) continue
+      if (!forInv && p.items.length >= 5) continue
+      spend(price)
       const d = p.itemDeck[ITEM_ZONE[i]]; d.splice(d.indexOf(i), 1)
+      if (++p.bought >= Q.kupiec.n) quest('kupiec')
+      if (forInv && ++p.invBought >= Q.inwestor.n) quest('inwestor')
       gainItem(i)
     }
   }
   const mobStats = m => (m === 70 ? [atk(), 2 * maxhp(), agi()] : [num(C[m].atk), num(C[m].hp), num(C[m].agi)])
-  const wants = k => Q[k]?.on && !(k in p.done) && (!need || need.has(k))
 
   function fight(m, unlocked, hpIn, manaIn) {
     const zi = zoneOf(p.field)
@@ -205,7 +239,9 @@ export function createPlayer(C, cid, cfg, R, game) {
       const avail = dodge ? [] : [1, 2, 3, 4, 5].filter(k => k <= unlocked && k <= mana)
       let choice = 0
       const W = Q.wytrwaly
-      if (wants('wytrwaly') && zi >= W.zone && turns < W.turns && hp > matk * (W.turns + 1 - turns) + 0.2 * HPm && mhp > DPS) choice = 0
+      const P5 = Q.proba
+      if (wants('proba') && zi >= P5.zone && hp > matk * Math.ceil(mhp / Math.max(1, DPS)) + 0.2 * HPm) choice = 0
+      else if (wants('wytrwaly') && zi >= W.zone && turns < W.turns && hp > matk * (W.turns + 1 - turns) + 0.2 * HPm && mhp > DPS) choice = 0
       else if (wants('mistrz') && unlocked >= Q.mistrz.n) {
         const unused = avail.filter(k => !used.has(k))
         if (unused.length) choice = Math.min(...unused)
@@ -225,15 +261,19 @@ export function createPlayer(C, cid, cfg, R, game) {
       hp -= dmg
     }
     for (;;) {
-      if (first) { playerTurn(); if (mhp <= 0) return [true, hp, turns]; mobTurn(); if (hp <= 0) return [false, 0, turns] }
-      else { mobTurn(); if (hp <= 0) return [false, 0, turns]; playerTurn(); if (mhp <= 0) return [true, hp, turns] }
-      if (turns > 60) return [false, 0, turns]
+      if (first) { playerTurn(); if (mhp <= 0) return [true, hp, turns, used.size]; mobTurn(); if (hp <= 0) return [false, 0, turns, used.size] }
+      else { mobTurn(); if (hp <= 0) return [false, 0, turns, used.size]; playerTurn(); if (mhp <= 0) return [true, hp, turns, used.size] }
+      if (turns > 60) return [false, 0, turns, used.size]
     }
   }
 
-  const afterFight = (won, turns, mobHp) => {
+  const afterFight = (won, turns, mobHp, usedN = 0, hpLeft = 99) => {
     p.fights++
     if (!won) { p.streak = 0; return }
+    const zi = zoneOf(p.field)
+    if (!usedN && zi >= Q.proba.zone && ++p.noSkillWins >= Q.proba.n) quest('proba')
+    p.huntZones.add(zi); if (p.huntZones.size >= Q.mysliwy.zones) quest('mysliwy')
+    if (hpLeft <= Q.wlosek.hp) quest('wlosek')
     p.streak++
     if (p.streak >= Q.seria.n) quest('seria')
     if (turns >= Q.wytrwaly.turns && zoneOf(p.field) >= Q.wytrwaly.zone) quest('wytrwaly')
@@ -348,19 +388,19 @@ export function createPlayer(C, cid, cfg, R, game) {
       const deck = p.mobDeck[ZONES[zi]]
       if (deck.length) {
         const m = pick(deck)
-        const [won, , t] = fight(m, zi + 1)
-        afterFight(won, t, mobStats(m)[1])
+        const [won, hpL, t, u] = fight(m, zi + 1)
+        afterFight(won, t, mobStats(m)[1], u, hpL)
         if (won) { deck.splice(deck.indexOf(m), 1); reward(zi, false) }
         else if (!die()) return end('odpadł')
       }
     }
     if (cfg.questsEndGame && finished()) return end('kielichy')
     if (last) {
-      const [w1, hp1, t1] = fight(97, 5)
-      afterFight(w1, t1, num(C[97].hp))
+      const [w1, hp1, t1, u1] = fight(97, 5)
+      afterFight(w1, t1, num(C[97].hp), u1, hp1)
       if (w1) {
-        const [w2, , t2] = fight(96, 5, hp1, MANA0[4])
-        afterFight(w2, t2, num(C[96].hp))
+        const [w2, hp2, t2, u2] = fight(96, 5, hp1, MANA0[4])
+        afterFight(w2, t2, num(C[96].hp), u2, hp2)
         if (w2) return end('boss')
       }
       if (!die()) return end('odpadł')
@@ -383,7 +423,7 @@ export function createPlayer(C, cid, cfg, R, game) {
     cid, p, out: false, takeTurn, addCoins, end,
     wants: i => itemValue(C, i) > worstVal() && !p.items.includes(i),
     buyExternal: (i, pay) => {
-      p.coins -= pay
+      spend(pay)
       const d = p.itemDeck[ITEM_ZONE[i]]; if (d.includes(i)) d.splice(d.indexOf(i), 1)
       if (p.items.length >= 5) sell(p.items.reduce((a, b) => (itemValue(C, a) <= itemValue(C, b) ? a : b)), false)
       gainItem(i)
