@@ -1,5 +1,5 @@
 // Zasady gry spisywane na bieżąco. status: 'ok' = ustalone, 'todo' = do ustalenia, 'test' = do przetestowania
-export const RULES_VERSION = '2026-12-19 (12)'
+export const RULES_VERSION = '2026-12-20'
 
 export const RULES = [
   {
@@ -53,7 +53,7 @@ export const RULES = [
       { s: 'ok', t: 'Skrzynia: gracz otwiera skrzynię i wybiera na ślepo item albo monetę.' },
       { s: 'ok', t: 'Walka: dochodzi do walki, GM losuje moba.' },
       { s: 'ok', t: 'Item i moneta ze skrzyni oraz mob w walce pochodzą ze strefy, w której stoi gracz.' },
-      { s: 'todo', t: 'Skąd biorą się eventy przy „Przejściu” (osobne karty czy wymyśla GM)?' },
+      { s: 'ok', t: 'Eventy przy „Przejściu” pochodzą z listy 20 eventów (część „Eventy”).' },
     ],
   },
   {
@@ -127,6 +127,41 @@ export const RULES = [
       { s: 'ok', t: 'Questy można wykonać w dowolnym momencie gry, bez przywiązania do strefy. Liczą się tylko zdarzenia po wylosowaniu questa.' },
       { s: 'ok', t: 'GM śledzi postęp questów. Po spełnieniu warunku gracz od razu dostaje kielich, a quest zostaje zaliczony na stałe.' },
       { s: 'todo', t: 'Czy gracze widzą nawzajem swoje questy, czy są tajne?' },
+    ],
+  },
+  {
+    id: 'events', title: 'Eventy (karta „Przejście”)',
+    items: [
+      { s: 'ok', t: 'Gdy gracz wybierze kartę „Przejście”, GM decyduje, czy odpala się event z poniższej listy, czy nic się nie dzieje.' },
+      { s: 'ok', t: 'Rzut monetą: orzeł = efekt pozytywny, czaszka = negatywny (50/50).' },
+      { s: 'ok', t: '1. Aż po grób: Decyzja: otworzyć sakiewkę czy nie. Po otwarciu rzut monetą: orzeł = 2 lub 3 monety, czaszka = pusta sakiewka.' },
+      { s: 'ok', t: '2. Okazja czyni złodzieja: Bez decyzji. Zwinność większa niż 5: gracz łapie złodzieja. W przeciwnym razie złodziej kradnie 1 losowy item, który wraca do talii.' },
+      { s: 'ok', t: '3. Jak mysz kościelna: Decyzja: dać żebrakowi dowolną liczbę monet. W zamian gracz rzuca kostką jeszcze raz i wykonuje dodatkowy ruch. Odmowa: nic się nie dzieje.' },
+      { s: 'ok', t: '4. Lepszy rydz niż nic: Decyzja: zjeść grzyba czy nie. Po zjedzeniu rzut monetą: orzeł = 5 pól do przodu, czaszka = 5 pól do tyłu.' },
+      { s: 'ok', t: '5. Tonący brzytwy się chwyta: Decyzja: wyprawa po skarb kosztuje 1 turę. Rzut monetą: orzeł = losowy item z obecnej strefy, czaszka = nic. Tę kartę gracz może sprzedać, wymienić na przedmiot albo podarować innemu graczowi.' },
+      { s: 'ok', t: '6. Wsi spokojna, wsi wesoła: Decyzja: przejść przez wioskę czy ją ominąć. Przejście: gracz rzuca zarazę na pola wokół siebie, a każdy gracz w tym zasięgu w następnej walce rusza się jako drugi. Ominięcie: gracz traci 1 kolejkę.' },
+      { s: 'ok', t: '7. Niebo nie jest limitem: Decyzja: pomóc rolnikowi za 5 monet czy odejść. Brak dodatkowego efektu.' },
+      { s: 'ok', t: '8. Co ma wisieć: Decyzja: podejść do wisielca czy odejść. Podejście: +5 monet, ale gracz z życiem mniejszym niż 25 dostaje klątwę i stoi 2 kolejki.' },
+      { s: 'ok', t: '9. Na rozstaju dróg: Bez decyzji. Zwinność większa niż 7 albo atak większy niż 20: gracz unika zagrożenia. W przeciwnym razie stoi 1 kolejkę.' },
+      { s: 'ok', t: '10. Ni to muchomor, ni pieczarka: Decyzja: zjeść grzyba czy nie. Po zjedzeniu gracz walczy z halucynacją losowego moba z obecnej strefy; obie strony zadają po 1 obrażeniu, a zwykły atak gracza wygrywa walkę. Bez zjedzenia: nic.' },
+      { s: 'ok', t: '11. Kto nie ryzykuje: Licytacja dla wszystkich graczy: GM losuje item, którego nie ma żaden gracz, z losowej strefy (najwyżej czwartej). Wygrywa najwyższa oferta; gracz nie może przebić własnej oferty.' },
+      { s: 'ok', t: '12. Co w rączki wpadnie: Decyzja: dobić targu z „Jumą” czy odejść. Dobicie targu: gracz wchodzi do sklepu. Odmowa: nic.' },
+      { s: 'ok', t: '13. Otwórz oczy i patrz…: Decyzja: podejść do jednorożca czy nie. Życie większe niż 40 i zwinność większa niż 5: przy następnym ruchu gracz idzie o dwukrotność wyrzuconych oczek.' },
+      { s: 'ok', t: '14. Kurwa kurwie łba nie urwie: Decyzja: ile zapłacić. 1 moneta: następną walkę gracz zaczyna jako drugi i z połową życia (zaokrąglenie w górę). 5 monet: następną walkę zaczyna z +1 many (jednorazowo). 10 monet: +1 żeton życia (najwyżej 3).' },
+      { s: 'ok', t: '15. Do trzech razy sztuka?: Decyzja: zjeść grzyba czy nie. Zjedzenie: powrót na początek strefy. Odmowa: przez następne 2 ruchy gracz cofa się o wyrzuconą liczbę oczek.' },
+      { s: 'ok', t: '16. O dwóch takich…: Bez decyzji. Atak większy niż 20: napastnicy się wycofują. W przeciwnym razie gracz traci 6 monet.' },
+      { s: 'ok', t: '17. Wściekłość piękności szkodzi: Przy następnej karcie losu każdy gracz ma walkę.' },
+      { s: 'ok', t: '18. Kto szuka, ten znajdzie: Gracz z itemem „Podejrzane Medykamenty” (karta 044) trafia do karceru i stoi 3 kolejki. W przyszłości mogą dojść inne „podejrzane” itemy.' },
+      { s: 'ok', t: '19. Zawody wyciągania… z wody: Wszyscy gracze rzucają 2 kostkami. Najwyższy wynik dostaje 5 monet.' },
+      { s: 'ok', t: '20. Umarł król…: Decyzja: oddać hołd dowolną liczbą monet albo ukraść 1 losowy item (ze stref 1–4).' },
+      { s: 'todo', t: 'Jak GM wybiera event (losowo z 20?) i czy użyty event wraca do puli? Jak często „nic się nie dzieje”?' },
+      { s: 'todo', t: 'Progi w eventach (np. zwinność większa niż 5, atak większy niż 20, życie mniejsze niż 25): czy liczą się z itemami? Statystyki itemów działają tylko w walce.' },
+      { s: 'todo', t: 'Event 1: ile dokładnie monet, 2 czy 3 (od czego zależy)?' },
+      { s: 'todo', t: 'Event 5: karta, którą można sprzedać lub podarować, to wyjątek od zakazu przekazywania. Za ile się ją sprzedaje i czy zajmuje miejsce w limicie itemów?' },
+      { s: 'todo', t: 'Event 6: ile pól przed graczem i za nim obejmuje zaraza?' },
+      { s: 'todo', t: 'Event 15: obie opcje są negatywne. Czy tak ma być?' },
+      { s: 'todo', t: 'Event 19: co przy remisie?' },
+      { s: 'todo', t: 'Event 20: czy kradzież ma jakąś konsekwencję?' },
     ],
   },
   {
