@@ -90,7 +90,8 @@ const itemValue = (C, i) => num(C[i].atk) * 3 + num(C[i].hp) + num(C[i].agi) * 2
 
 // cards: { [id]: { atk, hp, agi } } (wartości jak w bazie: liczby jako tekst, '-' lub null = brak)
 export function createPlayer(C, cid, cfg, R, game) {
-  const d6 = () => 1 + Math.floor(R() * 6)
+  let rollRec = null                                       // zapis rzutów do przebiegu walki (Panel gracza)
+  const d6 = () => { const r = 1 + Math.floor(R() * 6); if (rollRec) rollRec.push(r); return r }
   const pick = arr => arr[Math.floor(R() * arr.length)]
   const Q = cfg.quests
   const active = Object.keys(Q).filter(k => Q[k].on)
@@ -206,7 +207,7 @@ export function createPlayer(C, cid, cfg, R, game) {
   }
   const mobStats = m => (m === 70 ? [atk(), 2 * maxhp(), agi()] : [num(C[m].atk), num(C[m].hp), num(C[m].agi)])
 
-  function fight(m, unlocked, hpIn, manaIn) {
+  function fight(m, unlocked, hpIn, manaIn, flog = null) {
     const zi = zoneOf(p.field)
     let [matk, mhp, magi] = mobStats(m)
     const DPS = atk(), HPm = maxhp(), PR = agi(), Cn = Math.min(p.coins, 30)
@@ -218,6 +219,8 @@ export function createPlayer(C, cid, cfg, R, game) {
     let first = cid === 4 ? true : PR !== magi ? PR > magi : d6() >= 4
     if (p.goSecond) { first = false; p.goSecond = false }
     const dbl = PR >= 2 * magi
+    const F = o => { if (flog) flog.push({ turn: turns, hp, mhp, mana, ...o }) }
+    F({ a: 'start', first, dbl, matk, magi, DPS, HPm, PR, mhp0: mhp, hp0: hp })
     const ev = k => {
       const PRx = PR + fury
       switch (cid) {
@@ -273,7 +276,7 @@ export function createPlayer(C, cid, cfg, R, game) {
     const playerTurn = () => {
       turns++
       if (turns > 1) mana++
-      if (turns === 1 && dbl) { basic(2); return }
+      if (turns === 1 && dbl) { const h0 = hp, m0 = mhp; basic(2); F({ s: 'p', a: 'dbl', dmg: m0 - mhp, heal: hp - h0 }); return }
       const avail = dodge ? [] : [1, 2, 3, 4, 5].filter(k => k <= unlocked && k <= mana)
       let choice = 0
       const W = Q.wytrwaly
@@ -288,21 +291,32 @@ export function createPlayer(C, cid, cfg, R, game) {
       else if (HEAL[cid] && avail.includes(HEAL[cid]) && hp < 0.35 * HPm && mhp > DPS) choice = HEAL[cid]
       else if (mhp > DPS * ECHO) { let b = [BASE, 0]; for (const k of avail) { const e = ev(k); if (e != null && e > b[0]) b = [e, k] } choice = b[1] }
       if (choice) {
-        mana -= choice; used.add(choice); mhp -= act(choice)
+        mana -= choice; used.add(choice)
+        const h0 = hp; if (flog) rollRec = []
+        const d = act(choice); mhp -= d
+        F({ s: 'p', a: 'skill', k: choice, rolls: rollRec || [], dmg: d, heal: hp - h0, fury, dodge, armor, half })
+        rollRec = null
         if (used.size >= Q.mistrz.n) quest('mistrz')
-      } else basic(1)
+      } else { const h0 = hp, m0 = mhp; basic(1); F({ s: 'p', a: 'basic', dmg: m0 - mhp, heal: hp - h0, dodge: dodge > 0 }) }
     }
     const mobTurn = () => {
-      if (dodge) { dodge--; return }
-      let dmg = matk
-      if (armor) { armor = false; const X = matk - d6() * d6(); if (X > 0) dmg = matk - X; else if (X === 0) dmg = 0; else { mhp += X; dmg = 0 } }
-      if (half) { half = false; dmg = Math.floor(dmg / 2) }
+      if (dodge) { dodge--; F({ s: 'm', a: 'dodge' }); return }
+      let dmg = matk, note = null
+      if (armor) {
+        armor = false; if (flog) rollRec = []
+        const X = matk - d6() * d6()
+        if (X > 0) dmg = matk - X; else if (X === 0) dmg = 0; else { mhp += X; dmg = 0 }
+        note = { armor: true, X, rolls: rollRec || [] }; rollRec = null
+      }
+      if (half) { half = false; dmg = Math.floor(dmg / 2); note = { ...note, half: true } }
       hp -= dmg
+      F({ s: 'm', a: 'hit', dmg, ...note })
     }
+    const done = (w, h) => { F({ a: 'end', won: w }); return [w, h, turns, used.size, [...used]] }
     for (;;) {
-      if (first) { playerTurn(); if (mhp <= 0) return [true, hp, turns, used.size]; mobTurn(); if (hp <= 0) return [false, 0, turns, used.size] }
-      else { mobTurn(); if (hp <= 0) return [false, 0, turns, used.size]; playerTurn(); if (mhp <= 0) return [true, hp, turns, used.size] }
-      if (turns > 60) return [false, 0, turns, used.size]
+      if (first) { playerTurn(); if (mhp <= 0) return done(true, hp); mobTurn(); if (hp <= 0) return done(false, 0) }
+      else { mobTurn(); if (hp <= 0) return done(false, 0); playerTurn(); if (mhp <= 0) return done(true, hp) }
+      if (turns > 60) return done(false, 0)
     }
   }
 
@@ -527,7 +541,7 @@ export function createPlayer(C, cid, cfg, R, game) {
   const self = {
     cid, p, out: false, lose, val,
     snap: () => ({ cid, field: p.field, tokens: p.tokens, coins: p.coins, items: [...p.items], multi: p.multi, ult: [...p.ult], atk: atk(), hp: maxhp(), agi: cid === 4 ? '+1' : agi(), quests: need ? [...need].map(q => [q, q in p.done]) : [], ward: p.ward }), takeTurn, addCoins, end, plunder, baseAgi: bAgi, agiNow: () => agi(),
-    _fight: (m, u, h, mn) => fight(m, u, h, mn),   // do testów
+    _fight: (m, u, h, mn, fl) => fight(m, u, h, mn, fl),   // testy i Panel gracza
     wants: i => itemValue(C, i) > worstVal() && !p.items.includes(i),
     buyExternal: (i, pay) => {
       spend(pay)
@@ -537,6 +551,32 @@ export function createPlayer(C, cid, cfg, R, game) {
     },
   }
   return self
+}
+
+// Panel gracza: walka postaci z wybranym ekwipunkiem.
+// s = { cid, items, ult, multi, coins, zone (0–4), opp: numer moba | 'bosses' | 96 | 97, second, hpMinus, manaPlus }
+export function panelFight(C, s, R, withLog = false) {
+  const cfg = defaultConfig(); cfg.tiers = { easy: 0, medium: 0, hard: 0 }; cfg.ultimates = true
+  const pl = createPlayer(C, s.cid, cfg, R, null)
+  const p = pl.p
+  p.items = [...s.items]; p.ult = new Set(s.ult || []); p.multi = s.multi ?? null
+  if (s.coins != null) p.coins = s.coins
+  const boss = s.opp === 'bosses' || s.opp === 96 || s.opp === 97
+  p.field = boss ? 100 : ZONE_FIELDS[s.zone][0]
+  const zi = boss ? 4 : s.zone
+  const prep = () => { p.goSecond = !!s.second; p.nextHpMinus = s.hpMinus ? 5 : 0; p.nextMana = s.manaPlus ? 1 : 0 }
+  const fights = []
+  prep()
+  const log1 = withLog ? [] : null
+  const first = s.opp === 'bosses' ? 97 : s.opp
+  const r1 = pl._fight(first, boss ? 5 : zi + 1, null, null, log1)
+  fights.push({ m: first, won: r1[0], hp: r1[1], turns: r1[2], used: r1[4], log: log1 })
+  if (s.opp === 'bosses' && r1[0]) {
+    const log2 = withLog ? [] : null
+    const r2 = pl._fight(96, 5, r1[1], MANA0[4], log2)        // życie przechodzi, mana się odnawia
+    fights.push({ m: 96, won: r2[0], hp: r2[1], turns: r2[2], used: r2[4], log: log2 })
+  }
+  return { won: fights.every(f => f.won) && (s.opp !== 'bosses' || fights.length === 2), fights }
 }
 
 // Jedna gra z pełnym zapisem przebiegu (podgląd rozgrywki)
