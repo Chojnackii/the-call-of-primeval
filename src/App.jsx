@@ -7,6 +7,7 @@ import Backup from './Backup.jsx'
 import Simulation from './Simulation.jsx'
 import PlayerPanel from './PlayerPanel.jsx'
 import StatsDiff from './StatsDiff.jsx'
+import { DownloadPage } from './InstallApp.jsx'
 
 // Sesja zapisana na urządzeniu: pozwala przeglądać zapisane karty bez internetu
 function storedOfflineSession() {
@@ -66,6 +67,7 @@ export default function App() {
     return () => window.removeEventListener('online', reload)
   }, [session])
 
+  if (/^\/pobierz\/?$/i.test(location.pathname)) return <DownloadPage />
   if (configMissing) return (
     <main className="center">
       <div className="login">
