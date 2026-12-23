@@ -55,6 +55,29 @@ function InstallPanel() {
   )
 }
 
+function ShareLinkPanel() {
+  const link = `${location.origin}/pobierz`
+  const [msg, setMsg] = useState('')
+  async function copy() {
+    try { await navigator.clipboard.writeText(link); setMsg('Skopiowano link.') }
+    catch {
+      document.getElementById('dl-link')?.select()
+      setMsg('Zaznaczyłem link. Skopiuj go ręcznie.')
+    }
+  }
+  return (
+    <section className="panel">
+      <h2>Link do pobrania aplikacji</h2>
+      <p className="muted">Wyślij go osobie, która ma zainstalować aplikację. Bez konta wejdzie jako gość i zobaczy karty.</p>
+      <div className="linkrow">
+        <input id="dl-link" readOnly value={link} aria-label="Link do pobrania aplikacji" onFocus={e => e.target.select()} />
+        <button onClick={copy}>Kopiuj link</button>
+      </div>
+      {msg && <p role="status">{msg}</p>}
+    </section>
+  )
+}
+
 function StatsCsvPanel() {
   const [rows, setRows] = useState(null)
   const [msg, setMsg] = useState('')
@@ -274,6 +297,7 @@ export default function Backup({ onBack }) {
       <StatsCsvPanel />
       <OfflinePanel />
       <InstallPanel />
+      <ShareLinkPanel />
     </main>
   )
 }
