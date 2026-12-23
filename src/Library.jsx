@@ -34,7 +34,7 @@ function ProgressRow({ label, have, total, color }) {
   )
 }
 
-export default function Library({ session, onAdd, onBackup, onSim, onPanel }) {
+export default function Library({ session, onAdd, onBackup, onSim, onPanel, onDiff }) {
   const [cards, setCards] = useState(null)
   const [dbError, setDbError] = useState('')
   const [thumbs, setThumbs] = useState({})
@@ -406,6 +406,7 @@ export default function Library({ session, onAdd, onBackup, onSim, onPanel }) {
               <button className="ghost" disabled={!showList.length} onClick={() => { setProgressOpen(false); setTimeout(() => setShowOpen(true), 200) }}>Pokaz kart{statFilterOn || query || type !== 'all' || zone !== 'all' ? ' (widoczne)' : ''}</button>
               <button className="ghost" onClick={onSim}>Symulacja rozgrywki</button>
               <button className="ghost" onClick={onPanel}>Panel gracza</button>
+              <button className="ghost" onClick={onDiff}>Statystyki do poprawy na grafikach</button>
               <button className="ghost" onClick={onBackup}>Kopia i offline</button>
               {installer.state === 'prompt' && (
                 <button className="ghost" onClick={installer.install}>Zainstaluj aplikację</button>

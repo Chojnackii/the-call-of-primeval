@@ -6,6 +6,7 @@ import AddCards from './AddCards.jsx'
 import Backup from './Backup.jsx'
 import Simulation from './Simulation.jsx'
 import PlayerPanel from './PlayerPanel.jsx'
+import StatsDiff from './StatsDiff.jsx'
 
 // Sesja zapisana na urządzeniu: pozwala przeglądać zapisane karty bez internetu
 function storedOfflineSession() {
@@ -64,6 +65,7 @@ export default function App() {
   if (view === 'add') return <AddCards session={session} onBack={back} />
   if (view === 'backup') return <Backup onBack={back} />
   if (view === 'sim') return <Simulation onBack={back} />
+  if (view === 'diff') return <StatsDiff onBack={back} />
   if (view === 'panel') return <PlayerPanel onBack={back} />
-  return <Library session={session} onAdd={() => go('add')} onBackup={() => go('backup')} onSim={() => go('sim')} onPanel={() => go('panel')} />
+  return <Library session={session} onAdd={() => go('add')} onBackup={() => go('backup')} onSim={() => go('sim')} onPanel={() => go('panel')} onDiff={() => go('diff')} />
 }

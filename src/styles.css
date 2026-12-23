@@ -597,3 +597,15 @@ button.pc-zoom { position: absolute; top: .3rem; right: .3rem; width: 2.2rem; he
 .mf-side { align-content: start; }
 .mf-lh > span { white-space: nowrap; }
 @media (max-width: 600px) { .mf-acts button { padding: .55rem .6rem; font-size: .85rem; } .mf-acts b { overflow-wrap: anywhere; } }
+
+/* Statystyki z bazy a grafika */
+.sd-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.sd-text { width: 100%; margin-top: .75rem; font: .85rem/1.5 ui-monospace, Consolas, monospace; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: .6rem .75rem; resize: vertical; }
+.sd-list { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: .75rem; }
+.sd-row { border: 1px solid var(--line); border-radius: 6px; background: var(--bg); overflow: hidden; }
+.sd-row img { width: 100%; display: block; }
+.sd-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .5rem .7rem; }
+.sd-stats { display: flex; flex-wrap: wrap; gap: .3rem 1rem; padding: .55rem .7rem; font-size: .9rem; }
+.sd-stats .ok { color: var(--muted); }
+.sd-stats .sicon { color: var(--sc); vertical-align: -.1em; }
+.sd-stats .diff b { color: var(--accent); font-size: 1.05rem; }
