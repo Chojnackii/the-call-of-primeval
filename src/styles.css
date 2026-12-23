@@ -609,3 +609,4 @@ button.pc-zoom { position: absolute; top: .3rem; right: .3rem; width: 2.2rem; he
 .sd-stats .ok { color: var(--muted); }
 .sd-stats .sicon { color: var(--sc); vertical-align: -.1em; }
 .sd-stats .diff b { color: var(--accent); font-size: 1.05rem; }
+.login-app { border-top: 1px solid var(--line); padding-top: 1rem; display: grid; gap: .6rem; }
