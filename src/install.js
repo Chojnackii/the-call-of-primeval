@@ -22,7 +22,13 @@ export function useInstall() {
     return () => listeners.delete(f)
   }, [])
   const state = isStandalone() ? 'installed' : deferred ? 'prompt' : 'manual'
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent)
+  const ua = navigator.userAgent
+  const ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)   // iPad podaje się za Maca
+  // Mi Browser, Opera, przeglądarki wbudowane w Messengera itp. nie instalują aplikacji: prowadzimy do Chrome
+  const foreign = /android/i.test(ua) && (/MiuiBrowser|XiaoMi|OPR\/|UCBrowser|HuaweiBrowser|VivoBrowser|HeyTapBrowser|DuckDuckGo|Firefox|FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/i.test(ua) || !/Chrome\//.test(ua))
+  const chromeLink = foreign
+    ? `intent://${location.host}/pobierz#Intent;scheme=${location.protocol.replace(':', '')};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.android.chrome')};end`
+    : null
   async function install() {
     if (!deferred) return 'unavailable'
     deferred.prompt()
@@ -31,5 +37,5 @@ export function useInstall() {
     notify()
     return outcome
   }
-  return { state, ios, install }
+  return { state, ios, install, chromeLink }
 }

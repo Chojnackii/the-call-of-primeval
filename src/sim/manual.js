@@ -169,7 +169,7 @@ function apply(S, st, act, skillNames) {
 export function replay(S, actions, skillNames = []) {
   const fights = [start(S, 0)]
   for (const a of actions) {
-    const cur = fights.at(-1)
+    const cur = fights[fights.length - 1]
     if (a.t === 'next') fights.push(start(S, cur.idx + 1, cur.hp))
     else apply(S, cur, a, skillNames)
   }

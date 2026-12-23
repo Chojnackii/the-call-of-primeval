@@ -26,7 +26,7 @@ export default function GameReplay({ cards, cfg }) {
 
   const C = useMemo(() => {
     if (!cards) return null
-    const c = structuredClone(cards)
+    const c = JSON.parse(JSON.stringify(cards))
     for (const [id, o] of Object.entries(cfg.statOverrides || {})) if (c[id]) for (const [k, v] of Object.entries(o)) if (v !== '' && v != null) c[id][k] = String(v)
     return c
   }, [cards, cfg.statOverrides])

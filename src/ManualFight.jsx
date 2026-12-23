@@ -30,7 +30,7 @@ export default function ManualFight({ fight, cards, thumbs, onActions, onEnd }) 
   const S = fight.snap, actions = fight.actions
   const skills = SKILLS.find(x => x.card === S.cid).skills
   const fights = useMemo(() => replay(S, actions, skills.map(k => k.n)), [fight])
-  const st = fights.at(-1)
+  const st = fights[fights.length - 1]
   const [pick, setPick] = useState(null)          // null | 0 (zwykły atak) | 1–5
   const [rolls, setRolls] = useState([])
 

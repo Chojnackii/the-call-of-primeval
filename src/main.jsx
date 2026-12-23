@@ -5,8 +5,9 @@ import '@fontsource/spectral/700.css'
 import './styles.css'
 import './install'
 import App from './App.jsx'
+import CrashGuard from './CrashGuard.jsx'
 
-createRoot(document.getElementById('root')).render(<App />)
+createRoot(document.getElementById('root')).render(<CrashGuard><App /></CrashGuard>)
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))

@@ -41,7 +41,7 @@ export default function AddCards({ onBack }) {
   function addFiles(fileList) {
     const items = [...fileList].map(file => {
       const p = parseFile(file)
-      return { key: crypto.randomUUID(), file, ...p, action: 'skip',
+      return { key: `${file.name}-${Date.now()}-${Math.random()}`, file, ...p, action: 'skip',
         preview: URL.createObjectURL(file) }
     })
     setRows(r => [...r, ...items])

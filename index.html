@@ -12,6 +12,30 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript><p style="color:#ece6d6;background:#16140f;padding:2rem;font-family:sans-serif">Aplikacja wymaga włączonego JavaScriptu.</p></noscript>
+    <script>
+      // Gdy aplikacja nie wystartuje, pokaż powód zamiast pustego ekranu (celowo stara składnia)
+      (function () {
+        var errs = [];
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          errs.push(e.message || (t && (t.src || t.href) ? 'Nie wczytano: ' + (t.src || t.href) : 'błąd'));
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) { errs.push(String((e.reason && e.reason.message) || e.reason)); });
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (!root || root.firstChild) return;
+          var box = document.createElement('div');
+          box.style.cssText = 'color:#ece6d6;background:#16140f;padding:24px;font:16px/1.5 sans-serif';
+          box.appendChild(document.createElement('h2')).textContent = 'Aplikacja nie wczytała się w tej przeglądarce';
+          box.appendChild(document.createElement('p')).textContent = 'Odśwież stronę albo otwórz ją w Chrome. Jeśli to nie pomoże, wyślij zrzut tego ekranu.';
+          var pre = box.appendChild(document.createElement('pre'));
+          pre.style.cssText = 'white-space:pre-wrap;word-break:break-all;font-size:12px;color:#9a9486';
+          pre.textContent = (errs.slice(0, 5).join('\n') || 'Brak szczegółów: wolne lub zablokowane połączenie.') + '\n\n' + navigator.userAgent;
+          root.appendChild(box);
+        }, 12000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

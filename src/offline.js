@@ -29,9 +29,11 @@ export function writeCardsCache(cards) {
   try { localStorage.setItem(CARDS_KEY, JSON.stringify(cards)) } catch { /* pełna pamięć */ }
 }
 
-const openCache = async () => ('caches' in window ? caches.open(IMG_CACHE) : null)
+// Pamięć obrazów bywa niedostępna (tryb prywatny, brak miejsca, stare przeglądarki): wtedy działamy bez niej
+const openCache = async () => { try { return 'caches' in window ? await caches.open(IMG_CACHE) : null } catch { return null } }
+const fromCache = async (cache, path, version) => { try { return cache ? await cache.match(keyFor(path, version)) : null } catch { return null } }
 
-async function fromNetwork(cache, path, version, signedUrl) {
+async function fromNetwork(cache, path, version, signedUrl, mustStore = false) {
   let url = signedUrl
   if (!url) {
     const { data, error } = await supabase.storage.from('cards').createSignedUrl(path, 600)
@@ -41,8 +43,11 @@ async function fromNetwork(cache, path, version, signedUrl) {
   const res = await fetch(url)
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const blob = await res.blob()
-  if (cache) await cache.put(keyFor(path, version),
-    new Response(blob, { headers: { 'Content-Type': blob.type } }))
+  // Przy zwykłym oglądaniu pełna pamięć nie może zablokować obrazu; „Pobierz wszystko” musi o niej wiedzieć
+  if (cache) {
+    try { await cache.put(keyFor(path, version), new Response(blob, { headers: { 'Content-Type': blob.type } })) }
+    catch (e) { if (mustStore) throw e }
+  }
   return blob
 }
 
@@ -58,7 +63,7 @@ export async function getImageUrl(path, version) {
   if (urls.has(id)) return urls.get(id)
   try {
     const cache = await openCache()
-    const hit = cache && await cache.match(keyFor(path, version))
+    const hit = await fromCache(cache, path, version)
     if (hit) return remember(path, version, await hit.blob())
     if (!navigator.onLine) return null
     return remember(path, version, await fromNetwork(cache, path, version))
@@ -72,7 +77,7 @@ export async function resolveImages(items, onEach) {
   for (const it of items) {
     const id = idOf(it.path, it.version)
     if (urls.has(id)) { onEach(it.path, urls.get(id)); continue }
-    const hit = cache && await cache.match(keyFor(it.path, it.version))
+    const hit = await fromCache(cache, it.path, it.version)
     if (hit) onEach(it.path, remember(it.path, it.version, await hit.blob()))
     else misses.push(it)
   }
@@ -119,7 +124,7 @@ export async function downloadAll(cards, onProgress) {
     while (queue.length) {
       const w = queue.shift()
       try {
-        if (!(await cache.match(keyFor(w.path, w.version)))) await fromNetwork(cache, w.path, w.version)
+        if (!(await cache.match(keyFor(w.path, w.version)))) await fromNetwork(cache, w.path, w.version, null, true)
       } catch { failed++ }
       onProgress(++done, wanted.length)
     }

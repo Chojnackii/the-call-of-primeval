@@ -3,8 +3,8 @@ import { useInstall } from './install'
 
 // Jedno kliknięcie, gdy przeglądarka na to pozwala; w innym razie krótka instrukcja
 export default function InstallApp({ main = false }) {
-  const { state, ios, install } = useInstall()
-  const [help, setHelp] = useState(main && ios)
+  const { state, ios, install, chromeLink } = useInstall()
+  const [help, setHelp] = useState(main && (ios || !!chromeLink))
   const [done, setDone] = useState(false)
   if (done) return <p className="small" role="status">Zainstalowano. Aplikacja ma teraz własną ikonę na tym urządzeniu.</p>
   if (state === 'installed') return main ? <p role="status">Aplikacja jest już zainstalowana na tym urządzeniu.</p> : null
@@ -15,7 +15,12 @@ export default function InstallApp({ main = false }) {
   return (
     <div className={main ? 'login-app main' : 'login-app'}>
       <button type="button" className={main ? '' : 'ghost'} onClick={onClick} aria-expanded={state === 'prompt' ? undefined : help}>Pobierz aplikację</button>
-      {help && state !== 'prompt' && (ios ? (
+      {help && state !== 'prompt' && (chromeLink ? (
+        <>
+          <p className="small">Ta przeglądarka nie instaluje aplikacji. Otwórz stronę w Chrome i tam kliknij <b>Pobierz aplikację</b>.</p>
+          <a className="btnlink" href={chromeLink}>Otwórz w Chrome</a>
+        </>
+      ) : ios ? (
         <p className="small">Otwórz tę stronę w Safari, kliknij <b>Udostępnij</b> (kwadrat ze strzałką), a potem <b>Do ekranu początkowego</b>.</p>
       ) : (
         <ul className="steps small">
