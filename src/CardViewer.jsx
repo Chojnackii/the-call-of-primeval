@@ -314,7 +314,7 @@ function Panel({ card, existingIds, onChanged }) {
   )
 }
 
-export default function CardViewer({ list, openId, thumbs, online, existingIds, onNavigate, onClose, onChanged }) {
+export default function CardViewer({ readOnly = false, list, openId, thumbs, online, existingIds, onNavigate, onClose, onChanged }) {
   const idx = list.findIndex(s => s.id === openId)
   const slot = list[idx]
   const card = slot?.card
@@ -369,7 +369,9 @@ export default function CardViewer({ list, openId, thumbs, online, existingIds, 
       </div>
       <aside className="vside" ref={sideRef}>
         <button className="ghost close" onClick={onClose}>Zamknij</button>
-        {!online ? (
+        {readOnly ? (
+          <div className="vpanel"><CardHead card={card} /></div>
+        ) : !online ? (
           <div className="vpanel">
             <CardHead card={card} />
             <p className="notice">Tryb offline: edycja jest niedostępna bez internetu.</p>

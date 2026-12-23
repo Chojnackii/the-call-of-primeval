@@ -17,7 +17,16 @@ function storedOfflineSession() {
   } catch { return null }
 }
 
+// Gość: bez konta i bez sesji. Baza daje mu wyłącznie odczyt (rola anon), a aplikacja chowa edycję.
+const GUEST_KEY = 'primeval-guest'
+const readGuest = () => { try { return localStorage.getItem(GUEST_KEY) === '1' } catch { return false } }
+
 export default function App() {
+  const [guest, setGuestState] = useState(readGuest)
+  const setGuest = on => {
+    try { on ? localStorage.setItem(GUEST_KEY, '1') : localStorage.removeItem(GUEST_KEY) } catch { /* tylko na tę wizytę */ }
+    setGuestState(on)
+  }
   const [session, setSession] = useState(undefined) // undefined = ładowanie
   const [view, setView] = useState(() => history.state?.view || 'library')
 
@@ -43,6 +52,12 @@ export default function App() {
     return () => data.subscription.unsubscribe()
   }, [])
 
+  // Wejście i wyjście gościa zawsze zaczyna się od biblioteki
+  const switchGuest = on => { history.replaceState({}, ''); setView('library'); setGuest(on) }
+
+  // Zalogowanie kończy tryb gościa
+  useEffect(() => { if (session && guest) setGuest(false) }, [session])
+
   // Po powrocie sieci odśwież sesję, którą trzymaliśmy tylko lokalnie
   useEffect(() => {
     if (!session?.offline) return
@@ -61,7 +76,11 @@ export default function App() {
     </main>
   )
   if (session === undefined) return <div className="center muted">Ładowanie…</div>
-  if (!session) return <Login />
+  if (!session && !guest) return <Login onGuest={() => switchGuest(true)} />
+  if (!session) {
+    if (view === 'panel') return <PlayerPanel onBack={back} />
+    return <Library guest onExit={() => switchGuest(false)} onPanel={() => go('panel')} />
+  }
   if (view === 'add') return <AddCards session={session} onBack={back} />
   if (view === 'backup') return <Backup onBack={back} />
   if (view === 'sim') return <Simulation onBack={back} />

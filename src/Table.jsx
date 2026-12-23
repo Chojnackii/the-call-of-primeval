@@ -48,7 +48,7 @@ function Cell({ card, col, kind, editable, onCommit }) {
   )
 }
 
-export default function Table({ cards, online, onSaved, onClose }) {
+export default function Table({ cards, readOnly = false, online, onSaved, onClose }) {
   useBackLayer(true, onClose)
   const [sort, setSort] = useState({ key: 'id', dir: 'asc', kind: 'num' })
   const [q, setQ] = useState('')
@@ -72,6 +72,7 @@ export default function Table({ cards, online, onSaved, onClose }) {
   }, [cards, q, type, zone, sort])
 
   async function commit(id, col, value) {
+    if (readOnly) return
     setErr('')
     const { error } = await supabase.from('cards').update({ [col]: value }).eq('id', id)
     if (error) setErr(`#${pad(id)}: ${error.message}`)
@@ -99,7 +100,7 @@ export default function Table({ cards, online, onSaved, onClose }) {
       <div className="cmpbar">
         <h2>Tabela kart <span className="muted small">({rows.length})</span></h2>
         <div className="inline">
-          <button className="ghost" onClick={exportCsv}>Pobierz CSV</button>
+          {!readOnly && <button className="ghost" onClick={exportCsv}>Pobierz CSV</button>}
           <button className="ghost" onClick={onClose}>Zamknij</button>
         </div>
       </div>
@@ -115,7 +116,8 @@ export default function Table({ cards, online, onSaved, onClose }) {
         </select>
       </div>
       <p className="muted small tblhint">
-        {online ? 'Kliknij komórkę nazwy, tytułu lub statystyki, aby ją zmienić. Enter zapisuje, Esc anuluje. Pole „-” lub puste oznacza brak wartości.'
+        {readOnly ? 'Kliknij nagłówek kolumny, aby posortować.'
+          : online ? 'Kliknij komórkę nazwy, tytułu lub statystyki, aby ją zmienić. Enter zapisuje, Esc anuluje. Pole „-” lub puste oznacza brak wartości.'
           : 'Brak internetu: tabela jest tylko do odczytu.'}
       </p>
       {err && <p className="error small tblhint" role="alert">{err}</p>}
@@ -127,7 +129,7 @@ export default function Table({ cards, online, onSaved, onClose }) {
               <tr key={c.id}>
                 {COLS.map(([key, , kind]) => (
                   <Cell key={key + c.updated_at + String(c[key])} card={c} col={key} kind={kind}
-                    editable={online && (kind === 'stat' || key === 'name' || key === 'subtitle')} onCommit={commit} />
+                    editable={!readOnly && online && (kind === 'stat' || key === 'name' || key === 'subtitle')} onCommit={commit} />
                 ))}
               </tr>
             ))}

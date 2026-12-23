@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
 
-export default function Login() {
+export default function Login({ onGuest }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -33,6 +33,8 @@ export default function Login() {
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" disabled={busy}>{busy ? 'Logowanie…' : 'Zaloguj się'}</button>
+        <button type="button" className="ghost" onClick={onGuest}>Wejdź jako gość</button>
+        <p className="muted small">Gość ogląda karty i korzysta z Panelu gracza, ale niczego nie zmienia.</p>
       </form>
     </main>
   )

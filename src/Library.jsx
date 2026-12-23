@@ -34,7 +34,7 @@ function ProgressRow({ label, have, total, color }) {
   )
 }
 
-export default function Library({ session, onAdd, onBackup, onSim, onPanel, onDiff }) {
+export default function Library({ session, guest = false, onExit, onAdd, onBackup, onSim, onPanel, onDiff }) {
   const [cards, setCards] = useState(null)
   const [dbError, setDbError] = useState('')
   const [thumbs, setThumbs] = useState({})
@@ -88,6 +88,7 @@ export default function Library({ session, onAdd, onBackup, onSim, onPanel, onDi
       if (settled) return
       settled = true
       if (error) { if (!fromDevice()) setDbError(error.message) }
+      else if (guest && !data.length) setDbError('Dostęp dla gości nie jest włączony w bazie.')
       else { setDbError(''); setStale(false); setCards(data); writeCardsCache(data) }
     }).catch(() => {
       clearTimeout(timer)
@@ -104,7 +105,7 @@ export default function Library({ session, onAdd, onBackup, onSim, onPanel, onDi
       if (!alive || document.visibilityState === 'hidden') return
       try {
         const { data, error } = await supabase.from('cards').select('*')
-        if (!alive || error || !data) return
+        if (!alive || error || !data || (guest && !data.length)) return
         setCards(prev => {
           if (prev && JSON.stringify(prev) === JSON.stringify(data)) return prev
           writeCardsCache(data)
@@ -263,9 +264,9 @@ export default function Library({ session, onAdd, onBackup, onSim, onPanel, onDi
       <header className="bar">
         <h1>The Call of Primeval</h1>
         <div className="who">
-          <span className="muted">{session.user.email}</span>
-          <button className="ghost iconbtn" onClick={() => supabase.auth.signOut()}
-            aria-label="Wyloguj" title="Wyloguj">
+          <span className="muted">{guest ? 'Gość' : session.user.email}</span>
+          <button className="ghost iconbtn" onClick={() => (guest ? onExit() : supabase.auth.signOut())}
+            aria-label={guest ? 'Wyjdź do logowania' : 'Wyloguj'} title={guest ? 'Wyjdź do logowania' : 'Wyloguj'}>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
               strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -278,7 +279,7 @@ export default function Library({ session, onAdd, onBackup, onSim, onPanel, onDi
 
       {(!online || stale) && cards && (
         <p className="notice" role="status">
-          Tryb offline: widzisz karty zapisane na tym urządzeniu. Dodawanie i edycja wrócą po połączeniu z internetem.
+          Tryb offline: widzisz karty zapisane na tym urządzeniu.{guest ? '' : ' Dodawanie i edycja wrócą po połączeniu z internetem.'}
         </p>
       )}
       {dbError && <p className="error">{dbError}</p>}
@@ -401,17 +402,17 @@ export default function Library({ session, onAdd, onBackup, onSim, onPanel, onDi
               <button className="ghost" onClick={() => setProgressOpen(false)}>Zamknij</button>
             </div>
             <nav className="drawer-actions" aria-label="Akcje">
-              <button onClick={onAdd} disabled={!online}>Dodaj karty</button>
+              {!guest && <button onClick={onAdd} disabled={!online}>Dodaj karty</button>}
               <button className="ghost" disabled={!cards?.length} onClick={() => { setProgressOpen(false); setTimeout(() => setTableOpen(true), 200) }}>Widok tabeli</button>
               <button className="ghost" disabled={!showList.length} onClick={() => { setProgressOpen(false); setTimeout(() => setShowOpen(true), 200) }}>Pokaz kart{statFilterOn || query || type !== 'all' || zone !== 'all' ? ' (widoczne)' : ''}</button>
-              <button className="ghost" onClick={onSim}>Symulacja rozgrywki</button>
+              {!guest && <button className="ghost" onClick={onSim}>Symulacja rozgrywki</button>}
               <button className="ghost" onClick={onPanel}>Panel gracza</button>
-              <button className="ghost" onClick={onDiff}>Statystyki do poprawy na grafikach</button>
-              <button className="ghost" onClick={onBackup}>Kopia i offline</button>
+              {!guest && <button className="ghost" onClick={onDiff}>Statystyki do poprawy na grafikach</button>}
+              {!guest && <button className="ghost" onClick={onBackup}>Kopia i offline</button>}
               {installer.state === 'prompt' && (
                 <button className="ghost" onClick={installer.install}>Zainstaluj aplikację</button>
               )}
-              {!online && <p className="notice">Dodawanie wymaga internetu.</p>}
+              {!guest && !online && <p className="notice">Dodawanie wymaga internetu.</p>}
             </nav>
             {cards && (
               <>
@@ -479,14 +480,14 @@ export default function Library({ session, onAdd, onBackup, onSim, onPanel, onDi
             thumbs={thumbs} onRemove={id => setPicked(p => p.filter(x => x !== id))}
             onClose={() => setShowCmp(false)} />
         )}
-      {tableOpen && <Table cards={cards || []} online={online && !stale} onSaved={patchCard} onClose={() => setTableOpen(false)} />}
+      {tableOpen && <Table cards={cards || []} readOnly={guest} online={online && !stale} onSaved={patchCard} onClose={() => setTableOpen(false)} />}
       {showOpen && <Show cards={showList} thumbs={thumbs} onClose={() => setShowOpen(false)} />}
       {openId != null && (() => {
         const withCards = visible.filter(x => x.card)
         const list = withCards.some(x => x.id === openId)
           ? withCards : slots.filter(x => x.id === openId && x.card)
         return (
-          <CardViewer list={list} openId={openId} thumbs={thumbs} online={online}
+          <CardViewer readOnly={guest} list={list} openId={openId} thumbs={thumbs} online={online}
             existingIds={new Set(slots.filter(x => x.card).map(x => x.id))}
             onNavigate={setOpenId} onClose={() => setOpenId(null)}
             onChanged={next => { setReloadKey(k => k + 1); setOpenId(next) }} />
