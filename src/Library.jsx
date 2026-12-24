@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { StatIcon, STAT_META, showStat } from './StatIcons'
 import { supabase } from './supabase'
 import CardViewer from './CardViewer.jsx'
@@ -70,7 +70,8 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
   const [peekId, setPeekId] = useState(null)
   const [home, setHome] = useState(true)          // Kafelki: ekran główny czy lista kart
   const withPeek = wide && ['biblioteka', 'ksiega', 'tabela'].includes(look)
-  const onTable = look === 'stol'
+  const onTable = look === 'stol' || look === 'mapa'   // karty bierze się do ręki
+  const flyFrom = useRef(null)                     // skąd leci karta do ręki
   const atHome = look === 'kafelki' && home
   const stopPicking = () => { setCmpMode(null); setPicked([]); setShowCmp(false) }
   const startPicking = m => { setPicked([]); setCmpMode(c => (c === m ? null : m)) }
@@ -240,8 +241,11 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
   }
 
   // Kliknięcie karty zależy od wyglądu: podgląd obok, do ręki albo od razu pełna karta
-  const hit = id => {
-    if (onTable) setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id].slice(-7)))
+  const hit = (id, el) => {
+    if (onTable) {
+      flyFrom.current = el ? { id, rect: el.getBoundingClientRect() } : null
+      setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id]))
+    }
     else if (cmpMode) togglePick(id)
     else if (withPeek) setPeekId(id)
     else setOpenId(id)
@@ -256,10 +260,10 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
   const renderTile = s => (
     <li key={s.id} className={'tile' + (s.card ? ' open' : ' missing') + (picked.includes(s.id) ? ' picked' : '') + (withPeek && peekSlot?.id === s.id ? ' cur' : '')}
       style={{ '--c': colorOf(s.type, s.zone, s.card?.accent), '--t': textColorOf(s.type, s.zone, s.card?.accent) }}
-      {...(s.card ? { tabIndex: 0, role: 'button', 'aria-label': `Otwórz kartę ${s.id}`,
-        'aria-pressed': cmpMode ? picked.includes(s.id) : undefined,
-        onClick: () => hit(s.id),
-        onKeyDown: e => { if (e.key === 'Enter') hit(s.id) } } : {})}>
+      {...(s.card ? { tabIndex: 0, role: 'button', 'aria-label': `${onTable ? 'Weź do ręki' : 'Otwórz'} kartę ${s.id}`,
+        'aria-pressed': cmpMode || onTable ? picked.includes(s.id) : undefined,
+        onClick: e => hit(s.id, e.currentTarget.querySelector('.thumb')),
+        onKeyDown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) hit(s.id, e.currentTarget.querySelector('.thumb')) } } : {})}>
       <div className="tname" title={[s.card?.name, s.card?.subtitle].filter(Boolean).join(', ')}>
         <span>{s.card?.name || '\u00a0'}</span>
         {s.card?.subtitle && <small>{s.card.subtitle}</small>}
@@ -268,6 +272,13 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
         {s.card && thumbs[s.card.thumb_path]
           ? <img src={thumbs[s.card.thumb_path]} alt={`Karta ${s.id}`} loading="lazy" />
           : <span className="ph">{s.card ? '…' : 'brak'}</span>}
+        {look === 'mapa' && s.card && (
+          <button className="tzoom" title="Otwórz kartę" aria-label={`Otwórz kartę ${s.card.name || s.id}`}
+            onClick={e => { e.stopPropagation(); setOpenId(s.id) }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" /></svg>
+          </button>
+        )}
       </div>
       <div className="meta">
         <b>#{pad(s.id)}</b>
@@ -451,14 +462,16 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
                     {g.zone
                       ? <h3 className="subhead">{SECTION_LABEL[g.type]}<span>{g.have} / {g.total}</span></h3>
                       : <h2 className="zonehead">{SECTION_LABEL[g.type]}<span>{g.have} / {g.total}</span></h2>}
-                    <ul className="grid">{g.items.map(renderTile)}</ul>
+                    {look === 'mapa' && g.type === 'character' && g.items.some(x => x.card)
+                      ? <HeroStage slots={g.items} thumbs={thumbs} onOpen={setOpenId} onTake={hit} picked={picked} />
+                      : <ul className="grid">{g.items.map(renderTile)}</ul>}
                   </section>
                 )
               })}
           </div>
           {withPeek && <Peek slot={peekSlot} thumbs={thumbs} onOpen={setOpenId} />}
           </div>
-          {onTable && <Hand slots={slots} picked={picked} thumbs={thumbs} onOpen={setOpenId}
+          {onTable && <Hand slots={slots} picked={picked} flyFrom={flyFrom} thumbs={thumbs} onOpen={setOpenId}
             onDrop={id => setPicked(p => p.filter(x => x !== id))} onClear={() => setPicked([])}
             onCompare={() => { setCmpMode('compare'); setShowCmp(true) }} onSum={() => { setCmpMode('sum'); setShowCmp(true) }} />}
           {look === 'telefon' && <BottomBar items={[

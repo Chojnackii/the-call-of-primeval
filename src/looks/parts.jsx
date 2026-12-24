@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ZONES, TYPES, colorOf, textColorOf } from '../cardSpec'
 import { StatIcon, STAT_META, showStat } from '../StatIcons'
 import { RINGS } from './rings'
@@ -70,7 +70,8 @@ export function MapNav({ zone, onZone, totals }) {
 /* Wybór bohatera */
 const SCENES = [hero1, hero2, hero3, hero4, hero5]
 const MAX = { atk: 14, hp: 25, agi: 4 }
-export function HeroStage({ slots, thumbs, onOpen }) {
+export function HeroStage({ slots, thumbs, onOpen, onTake, picked = [] }) {
+  const imgRef = useRef(null)
   const [i, setI] = useState(0)
   const heroes = slots.filter(s => s.type === 'character' && s.card)
   const s = heroes[Math.min(i, heroes.length - 1)]
@@ -90,9 +91,12 @@ export function HeroStage({ slots, thumbs, onOpen }) {
             )
           })}
         </dl>
-        <button onClick={() => onOpen(s.id)}>Otwórz kartę</button>
+        <div className="heroacts">
+          {onTake && <button aria-pressed={picked.includes(s.id)} onClick={() => onTake(s.id, imgRef.current)}>{picked.includes(s.id) ? 'Odłóż' : 'Weź do ręki'}</button>}
+          <button className={onTake ? 'ghost' : ''} onClick={() => onOpen(s.id)}>Otwórz kartę</button>
+        </div>
       </div>
-      <img key={'i' + s.id} className="heroimg" src={SCENES[s.id - 1] || thumbs[c.thumb_path]} alt={`Figurka i karta: ${c.name}`} />
+      <img ref={imgRef} key={'i' + s.id} className="heroimg" src={SCENES[s.id - 1] || thumbs[c.thumb_path]} alt={`Figurka i karta: ${c.name}`} />
       <div className="herostrip">
         {heroes.map((h, k) => (
           <button key={h.id} className={h === s ? 'on' : ''} aria-pressed={h === s} style={vars(h)} onClick={() => setI(k)}>
@@ -120,12 +124,27 @@ export function HomeTiles({ slots, thumbs, items }) {
   )
 }
 
-/* Stół: karty wzięte do ręki */
-export function Hand({ slots, picked, thumbs, onOpen, onDrop, onCompare, onSum, onClear }) {
+/* Stół i Mapa: karty wzięte do ręki. Nowa karta przylatuje z miejsca, w którym leżała. */
+const CARD_W = () => (window.innerWidth <= 760 ? 84 : 116)
+export function Hand({ slots, picked, flyFrom, thumbs, onOpen, onDrop, onCompare, onSum, onClear }) {
   const n = picked.length
+  const box = useRef(null)
+  const cw = CARD_W()
+  // im więcej kart, tym mocniej na siebie nachodzą, żeby ręka zawsze mieściła się na ekranie
+  const step = n > 1 ? Math.min(cw - 28, (Math.min(window.innerWidth * .9, 900) - cw) / (n - 1)) : 0
+  useLayoutEffect(() => {
+    const f = flyFrom?.current
+    if (flyFrom) flyFrom.current = null
+    const el = f && box.current?.querySelector(`[data-card="${f.id}"] .hopen`)
+    if (!el || !el.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const r = el.getBoundingClientRect()
+    const dx = f.rect.left + f.rect.width / 2 - r.left - r.width / 2, dy = f.rect.top + f.rect.height / 2 - r.top - r.height / 2
+    el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${Math.min(f.rect.width / r.width, 2)})` }, { transform: 'none' }],
+      { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' })
+  }, [picked])
   return (
-    <div className={'hand' + (n ? '' : ' none')}>
-      {!n && <p>Kliknij kartę na stole, żeby wziąć ją do ręki.</p>}
+    <div ref={box} className={'hand' + (n ? '' : ' none')}>
+      {!n && <p>Kliknij kartę, żeby wziąć ją do ręki.</p>}
       {n > 0 && (
         <>
           <div className="handcards">
@@ -133,7 +152,7 @@ export function Hand({ slots, picked, thumbs, onOpen, onDrop, onCompare, onSum, 
               const c = slots[id - 1]?.card
               const a = (i - (n - 1) / 2) * Math.min(6, 30 / n)
               return c && (
-                <div key={id} className="hcard" style={{ transform: `rotate(${a}deg) translateY(${Math.abs(a) * .9}px)` }}>
+                <div key={id} data-card={id} className="hcard" style={{ marginLeft: i ? step - cw : 0, transform: `rotate(${a}deg) translateY(${Math.abs(a) * .9}px)` }}>
                   <button className="hopen" onClick={() => onOpen(id)} aria-label={`Otwórz kartę ${c.name || id}`}>
                     {thumbs[c.thumb_path] && <img src={thumbs[c.thumb_path]} alt="" />}
                   </button>

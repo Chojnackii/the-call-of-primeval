@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 
 // Wyglądy aplikacji. Wybór jest zapisany na urządzeniu i nie zmienia niczego w bazie.
 export const LOOKS = [
-  { id: 'klasyczny', name: 'Obecny', desc: 'Dotychczasowy wygląd aplikacji', bar: '#16140f' },
+  { id: 'klasyczny', name: 'Poprzedni', desc: 'Wygląd aplikacji sprzed zmian', bar: '#16140f' },
   { id: 'biblioteka', name: 'Biblioteka', desc: 'Filtry po lewej, karty w środku, podgląd po prawej', bar: '#12100c' },
-  { id: 'mapa', name: 'Mapa', desc: 'Strefy wybierasz na planszy gry', bar: '#0e0b0a' },
+  { id: 'mapa', name: 'Mapa', desc: 'Główny wygląd: plansza, bohaterowie i karty brane do ręki', bar: '#0e0b0a' },
   { id: 'bohater', name: 'Wybór bohatera', desc: 'Duża postać na górze, jak w grze wideo', bar: '#090c12' },
   { id: 'ksiega', name: 'Księga', desc: 'Pergamin, dwie strony i zakładki stref', bar: '#4a2f1b' },
   { id: 'stol', name: 'Stół', desc: 'Karty leżą na stole, wybrane bierzesz do ręki', bar: '#2a170b' },
@@ -15,11 +15,12 @@ export const LOOKS = [
   { id: 'telefon', name: 'Telefon', desc: 'Pasek na dole, karty przesuwasz palcem', bar: '#000000' },
 ]
 const KEY = 'primeval-look'
+const DEFAULT = 'mapa'   // główny wygląd, gdy nikt nic nie wybrał
 const EVENT = 'primeval-look'
 const valid = id => LOOKS.some(l => l.id === id)
 
 export function getLook() {
-  try { const v = localStorage.getItem(KEY); return valid(v) ? v : 'klasyczny' } catch { return 'klasyczny' }
+  try { const v = localStorage.getItem(KEY); return valid(v) ? v : DEFAULT } catch { return DEFAULT }
 }
 function paint(id) {
   document.documentElement.setAttribute('data-look', id)

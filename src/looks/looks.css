@@ -92,12 +92,38 @@ button.pin.on b { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   .map { width: 860px; }
 }
 
+/* bohaterowie w stylu Mapy: ten sam układ co w wyglądzie 3, ale kroje i kolory Mapy */
+[data-look="mapa"] .hero { background: linear-gradient(90deg, #1b1512, #0e0b0a 45%); border: 1px solid var(--line); border-radius: 10px; grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); }
+[data-look="mapa"] .herotext { padding: 1.25rem 1.75rem; }
+[data-look="mapa"] .herotext h2 { font-style: normal; font-size: clamp(2.2rem, 4.2vw, 3.4rem); line-height: 1.05; }
+[data-look="mapa"] .herotext p { font-size: 1.1rem; margin: .3rem 0 1.2rem; }
+[data-look="mapa"] .herobars dt { font-size: .95rem; } [data-look="mapa"] .herobars dd { font-size: 1.4rem; }
+[data-look="mapa"] .herobars i { transform: none; border-radius: 4px; overflow: hidden; }
+[data-look="mapa"] .herostrip { padding: .6rem; border-top: 1px solid var(--line); }
+[data-look="mapa"] .herostrip button { border-radius: 8px; border-bottom-width: 4px; height: 6.5rem; }
+[data-look="mapa"] .herostrip span { font-family: 'Cinzel', Georgia, serif; font-size: 1rem; padding: .25rem .6rem; background: rgba(14, 11, 10, .85); }
+/* karty: kliknięcie bierze do ręki, lupa otwiera */
+.thumb { position: relative; }
+button.tzoom { position: absolute; top: .35rem; right: .35rem; width: 2.3rem; height: 2.3rem; padding: 0; display: grid; place-items: center; background: rgba(14, 11, 10, .85); color: var(--text); border: 1px solid var(--line); border-radius: 6px; }
+button.tzoom:hover { background: var(--accent); color: #1a120a; }
+[data-look="mapa"] .tile.open { transition: transform .16s; }
+[data-look="mapa"] .tile.open:hover { transform: translateY(-5px); outline: 0; }
+[data-look="mapa"] .tile.picked { outline: 0; border-style: dashed; transform: none; }
+[data-look="mapa"] .tile.picked .thumb img { opacity: .18; }
+[data-look="mapa"] .lib { padding-bottom: 5rem; } [data-look="mapa"] .lib.hashand { padding-bottom: 17rem; }
+[data-look="mapa"] .hand h2 { font-size: 1rem; }
+@media (max-width: 760px) {
+  [data-look="mapa"] .hero { grid-template-columns: 1fr; }
+  [data-look="mapa"] .herotext { padding: 1rem; } [data-look="mapa"] .herostrip { gap: .3rem; padding: .4rem; } [data-look="mapa"] .herostrip button { height: 4.2rem; } [data-look="mapa"] .herostrip span { font-size: .62rem; padding: .15rem .25rem; }
+}
+@media (prefers-reduced-motion: reduce) { [data-look="mapa"] .tile.open { transition: none; } }
+
 /* ---------- 3. Wybór bohatera ---------- */
 [data-look="bohater"] { --bg: #090c12; --surface: #131925; --line: #2a3446; --text: #f2f5fa; --muted: #9aa8bd; --accent: #ffd23f; }
 [data-look="bohater"] body, [data-look="bohater"] button, [data-look="bohater"] input { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 1.08rem; }
 [data-look="bohater"] h1, [data-look="bohater"] h2, [data-look="bohater"] h3 { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 700; text-transform: uppercase; }
 [data-look="bohater"] .bar { border-bottom: 0; margin: 0; }
-.hero { position: relative; overflow: hidden; background: #090c12; border-radius: 4px; display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); grid-template-rows: minmax(24rem, 60vh) auto; }
+.hero { position: relative; overflow: hidden; background: #090c12; border-radius: 4px; display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); grid-template-rows: auto auto; }
 .herotext { padding: 1.5rem 1rem 1.5rem 0; align-self: center; z-index: 1; animation: heroin .35s ease-out; }
 .herotext h2 { font-size: clamp(3.2rem, 7vw, 5.6rem); line-height: .88; font-style: italic; color: var(--t); }
 .herotext p { font-size: 1.5rem; margin: .5rem 0 1.5rem; }
@@ -106,8 +132,9 @@ button.pin.on b { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .herobars dt { color: var(--muted); font-size: 1.15rem; } .herobars dd { margin: 0; font-size: 1.7rem; font-weight: 700; line-height: 1; }
 .herobars i { grid-column: 1 / -1; height: 8px; background: var(--line); transform: skewX(-20deg); margin-top: .25rem; }
 .herobars i b { display: block; height: 100%; background: var(--t); transition: width .35s; }
-.herotext button { font-size: 1.3rem; padding: .7rem 1.8rem; border-radius: 0; transform: skewX(-8deg); }
-.heroimg { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; min-height: 0; animation: heroin .35s ease-out; }
+.heroacts { display: flex; flex-wrap: wrap; gap: .6rem; }
+[data-look="bohater"] .herotext button { font-size: 1.3rem; padding: .7rem 1.8rem; border-radius: 0; transform: skewX(-8deg); }
+.heroimg { width: 100%; max-width: calc(66vh * 16 / 9); height: auto; align-self: center; justify-self: end; animation: heroin .35s ease-out; }
 @keyframes heroin { from { opacity: .3; transform: translateX(16px); } }
 .herostrip { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; padding-top: .6rem; }
 .herostrip button { position: relative; padding: 0; height: 7.5rem; overflow: hidden; background: var(--surface); border-radius: 0; border-bottom: 5px solid var(--c); opacity: .65; }
@@ -121,8 +148,8 @@ button.pin.on b { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 [data-look="bohater"] .grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); }
 [data-look="bohater"] .tname { font-size: 1.05rem; }
 @media (max-width: 760px) {
-  .hero { grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
-  .heroimg { order: -1; height: 15rem; object-position: 50% 30%; }
+  .hero, [data-look="mapa"] .hero { grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
+  .heroimg { order: -1; max-width: none; }
   .herotext { padding: 1rem 0; } .herostrip button { height: 4.2rem; } .herostrip span { font-size: .85rem; padding: .1rem .25rem; }
 }
 @media (prefers-reduced-motion: reduce) { .herotext, .heroimg { animation: none; } .herobars i b, .map > img { transition: none; } }
@@ -195,7 +222,7 @@ button.pin.on b { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 [data-look="stol"] .lib { padding-bottom: 5rem; } [data-look="stol"] .lib.hashand { padding-bottom: 17rem; }
 [data-look="stol"] .bar { border: 0; margin: 0; text-shadow: 0 2px 4px rgba(0,0,0,.8); }
 [data-look="stol"] .filters { background: rgba(29, 18, 10, .88); border-radius: 10px; padding: .9rem; margin-top: .3rem; }
-html[data-look="stol"] .filterrow .cmpchips { display: none; }
+html[data-look="stol"] .filterrow .cmpchips, html[data-look="mapa"] .filterrow .cmpchips { display: none; }
 [data-look="stol"] .content > .small { display: inline-block; background: rgba(29,18,10,.88); padding: .2rem .7rem; border-radius: 6px; }
 [data-look="stol"] .zonehead, [data-look="stol"] .subhead { border: 0; margin: 1.6rem 0 .6rem; padding: 0; color: var(--text); text-shadow: 0 2px 4px #000, 0 0 12px rgba(0,0,0,.7); }
 [data-look="stol"] .zonehead span, [data-look="stol"] .subhead span { color: var(--text); }
@@ -210,12 +237,12 @@ html[data-look="stol"] .filterrow .cmpchips { display: none; }
 .hand { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: grid; justify-items: center; pointer-events: none; padding-bottom: .7rem; background: linear-gradient(transparent, rgba(12, 6, 2, .9) 45%); }
 .hand > * { pointer-events: auto; } .hand p { margin: 1.4rem 0 .2rem; }
 .handcards { display: flex; justify-content: center; padding-top: 1.5rem; }
-.hcard { position: relative; width: 116px; margin: 0 -14px; transform-origin: 50% 160%; }
+.hcard { position: relative; width: 116px; flex: none; transform-origin: 50% 160%; }
 .hcard:hover { z-index: 3; }
 button.hopen { padding: 0; background: none; border-radius: 8px; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,.8); line-height: 0; } .hopen img { width: 116px; display: block; }
 button.hdrop { position: absolute; top: -10px; left: 50%; margin-left: -16px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid #1d120a; font-size: 1.1rem; line-height: 1; }
 .handacts { display: flex; gap: .5rem; margin-top: .8rem; position: relative; z-index: 4; } .handacts .ghost { background: var(--surface); }
-@media (max-width: 760px) { .hcard { width: 84px; margin: 0 -18px; } .hopen img { width: 84px; } .handacts button { padding: .55rem .6rem; font-size: .85rem; } [data-look="stol"] .grid { grid-template-columns: repeat(3, 1fr); gap: 1rem .8rem; } }
+@media (max-width: 760px) { .hcard { width: 84px; } .hopen img { width: 84px; } .handacts button { padding: .55rem .6rem; font-size: .85rem; } [data-look="stol"] .grid { grid-template-columns: repeat(3, 1fr); gap: 1rem .8rem; } }
 @media (prefers-reduced-motion: reduce) { [data-look="stol"] .tile { transition: none; } }
 
 /* ---------- 6. Kolumny stref ---------- */
