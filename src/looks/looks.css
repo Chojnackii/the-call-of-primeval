@@ -126,6 +126,7 @@ button.tzoom:hover { background: var(--accent); color: #1a120a; }
 .hero { position: relative; overflow: hidden; background: #090c12; border-radius: 4px; display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); grid-template-rows: auto auto; }
 .herotext { padding: 1.5rem 1rem 1.5rem 0; align-self: center; z-index: 1; animation: heroin .35s ease-out; }
 .herotext h2 { font-size: clamp(3.2rem, 7vw, 5.6rem); line-height: .88; font-style: italic; color: var(--t); }
+.herotext h2, .herotext > p { white-space: nowrap; }
 .herotext p { font-size: 1.5rem; margin: .5rem 0 1.5rem; }
 .herobars { display: grid; gap: .8rem; margin: 0 0 1.6rem; max-width: 20rem; }
 .herobars div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
@@ -134,7 +135,10 @@ button.tzoom:hover { background: var(--accent); color: #1a120a; }
 .herobars i b { display: block; height: 100%; background: var(--t); transition: width .35s; }
 .heroacts { display: flex; flex-wrap: wrap; gap: .6rem; }
 [data-look="bohater"] .herotext button { font-size: 1.3rem; padding: .7rem 1.8rem; border-radius: 0; transform: skewX(-8deg); }
-.heroimg { width: 100%; max-width: calc(66vh * 16 / 9); height: auto; align-self: center; justify-self: end; animation: heroin .35s ease-out; }
+.heroscene { width: 100%; max-width: calc(66vh * 16 / 9); align-self: center; justify-self: end; overflow: hidden; }
+.heroscene > div { position: relative; height: 0; padding-bottom: 56.25%; }
+.heroscene img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; }
+.heroscene img.on { opacity: 1; }
 @keyframes heroin { from { opacity: .3; transform: translateX(16px); } }
 .herostrip { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; padding-top: .6rem; }
 .herostrip button { position: relative; padding: 0; height: 7.5rem; overflow: hidden; background: var(--surface); border-radius: 0; border-bottom: 5px solid var(--c); opacity: .65; }
@@ -149,10 +153,10 @@ button.tzoom:hover { background: var(--accent); color: #1a120a; }
 [data-look="bohater"] .tname { font-size: 1.05rem; }
 @media (max-width: 760px) {
   .hero, [data-look="mapa"] .hero { grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
-  .heroimg { order: -1; max-width: none; }
+  .heroscene { order: -1; max-width: none; }
   .herotext { padding: 1rem 0; } .herostrip button { height: 4.2rem; } .herostrip span { font-size: .85rem; padding: .1rem .25rem; }
 }
-@media (prefers-reduced-motion: reduce) { .herotext, .heroimg { animation: none; } .herobars i b, .map > img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .herotext { animation: none; } .heroscene img, .herobars i b, .map > img { transition: none; } }
 
 /* ---------- jasne wyglądy: wspólne poprawki kontrastu ---------- */
 [data-look="ksiega"], [data-look="galeria"] { color-scheme: light; }
@@ -240,6 +244,8 @@ html[data-look="stol"] .filterrow .cmpchips, html[data-look="mapa"] .filterrow .
 .hcard { position: relative; width: 116px; flex: none; transform-origin: 50% 160%; }
 .hcard:hover { z-index: 3; }
 button.hopen { padding: 0; background: none; border-radius: 8px; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,.8); line-height: 0; } .hopen img { width: 116px; display: block; }
+.hand .handhint { display: flex; align-items: center; gap: .7rem; padding-left: 1rem; }
+.handhint button { width: 2.4rem; height: 2.4rem; padding: 0; font-size: 1.3rem; line-height: 1; background: var(--surface); }
 button.hdrop { position: absolute; top: -10px; left: 50%; margin-left: -16px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid #1d120a; font-size: 1.1rem; line-height: 1; }
 .handacts { display: flex; gap: .5rem; margin-top: .8rem; position: relative; z-index: 4; } .handacts .ghost { background: var(--surface); }
 @media (max-width: 760px) { .hcard { width: 84px; } .hopen img { width: 84px; } .handacts button { padding: .55rem .6rem; font-size: .85rem; } [data-look="stol"] .grid { grid-template-columns: repeat(3, 1fr); gap: 1rem .8rem; } }

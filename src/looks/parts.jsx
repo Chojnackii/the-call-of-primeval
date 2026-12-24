@@ -96,7 +96,15 @@ export function HeroStage({ slots, thumbs, onOpen, onTake, picked = [] }) {
           <button className={onTake ? 'ghost' : ''} onClick={() => onOpen(s.id)}>Otwórz kartę</button>
         </div>
       </div>
-      <img ref={imgRef} key={'i' + s.id} className="heroimg" src={SCENES[s.id - 1] || thumbs[c.thumb_path]} alt={`Figurka i karta: ${c.name}`} />
+      {/* Wszystkie sceny leżą w ramce o stałych proporcjach, więc zmiana bohatera nie rusza strony */}
+      <div className="heroscene" ref={imgRef}>
+        <div>
+          {heroes.map(h => (
+            <img key={h.id} className={h === s ? 'on' : ''} src={SCENES[h.id - 1] || thumbs[h.card.thumb_path]}
+              alt={h === s ? `Figurka i karta: ${h.card.name}` : ''} aria-hidden={h !== s} />
+          ))}
+        </div>
+      </div>
       <div className="herostrip">
         {heroes.map((h, k) => (
           <button key={h.id} className={h === s ? 'on' : ''} aria-pressed={h === s} style={vars(h)} onClick={() => setI(k)}>
@@ -129,6 +137,8 @@ const CARD_W = () => (window.innerWidth <= 760 ? 84 : 116)
 export function Hand({ slots, picked, flyFrom, thumbs, onOpen, onDrop, onCompare, onSum, onClear }) {
   const n = picked.length
   const box = useRef(null)
+  const [hint, setHint] = useState(() => { try { return localStorage.getItem('primeval-hand-hint') !== 'off' } catch { return true } })
+  const hideHint = () => { setHint(false); try { localStorage.setItem('primeval-hand-hint', 'off') } catch { /* schowane do odświeżenia */ } }
   const cw = CARD_W()
   // im więcej kart, tym mocniej na siebie nachodzą, żeby ręka zawsze mieściła się na ekranie
   const step = n > 1 ? Math.min(cw - 28, (Math.min(window.innerWidth * .9, 900) - cw) / (n - 1)) : 0
@@ -142,9 +152,14 @@ export function Hand({ slots, picked, flyFrom, thumbs, onOpen, onDrop, onCompare
     el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${Math.min(f.rect.width / r.width, 2)})` }, { transform: 'none' }],
       { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' })
   }, [picked])
+  if (!n && !hint) return null
   return (
     <div ref={box} className={'hand' + (n ? '' : ' none')}>
-      {!n && <p>Kliknij kartę, żeby wziąć ją do ręki.</p>}
+      {!n && (
+        <p className="handhint">Kliknij kartę, żeby wziąć ją do ręki.
+          <button className="ghost" onClick={hideHint} aria-label="Schowaj podpowiedź" title="Schowaj">×</button>
+        </p>
+      )}
       {n > 0 && (
         <>
           <div className="handcards">
