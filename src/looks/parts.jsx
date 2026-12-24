@@ -138,7 +138,13 @@ export function Hand({ slots, picked, flyFrom, thumbs, onOpen, onDrop, onCompare
   const n = picked.length
   const box = useRef(null)
   const [hint, setHint] = useState(() => { try { return localStorage.getItem('primeval-hand-hint') !== 'off' } catch { return true } })
-  const hideHint = () => { setHint(false); try { localStorage.setItem('primeval-hand-hint', 'off') } catch { /* schowane do odświeżenia */ } }
+  const [folded, setFolded] = useState(false)      // ręka z kartami zwinięta strzałką
+  const open = n ? !folded : hint
+  const toggle = () => {
+    if (n) { setFolded(open); return }
+    setHint(!open)
+    try { localStorage.setItem('primeval-hand-hint', open ? 'off' : 'on') } catch { /* pamiętane do odświeżenia */ }
+  }
   const cw = CARD_W()
   // im więcej kart, tym mocniej na siebie nachodzą, żeby ręka zawsze mieściła się na ekranie
   const step = n > 1 ? Math.min(cw - 28, (Math.min(window.innerWidth * .9, 900) - cw) / (n - 1)) : 0
@@ -152,15 +158,18 @@ export function Hand({ slots, picked, flyFrom, thumbs, onOpen, onDrop, onCompare
     el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${Math.min(f.rect.width / r.width, 2)})` }, { transform: 'none' }],
       { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' })
   }, [picked])
-  if (!n && !hint) return null
   return (
-    <div ref={box} className={'hand' + (n ? '' : ' none')}>
-      {!n && (
-        <p className="handhint">Kliknij kartę, żeby wziąć ją do ręki.
-          <button className="ghost" onClick={hideHint} aria-label="Schowaj podpowiedź" title="Schowaj">×</button>
-        </p>
+    <div ref={box} className={'hand' + (n ? '' : ' none') + (open ? '' : ' folded')}>
+      <button className="handtoggle" onClick={toggle} aria-expanded={open}
+        aria-label={open ? 'Schowaj pasek' : n ? `Pokaż karty w ręce: ${n}` : 'Pokaż pasek'} title={open ? 'Schowaj' : 'Pokaż'}>
+        {!open && n > 0 && <b>{n}</b>}
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={open ? 'M5 9l7 7 7-7' : 'M5 15l7-7 7 7'} /></svg>
+      </button>
+      {open && !n && (
+        <p className="handhint">Kliknij kartę, żeby wziąć ją do ręki.</p>
       )}
-      {n > 0 && (
+      {open && n > 0 && (
         <>
           <div className="handcards">
             {picked.map((id, i) => {
