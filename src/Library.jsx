@@ -10,6 +10,9 @@ import { useInstall } from './install'
 import { useOnline, resolveImages, readCardsCache, writeCardsCache } from './offline'
 import { ZONES, TYPES, RANGES, TOTAL_CARDS, specForNumber, colorOf, textColorOf } from './cardSpec'
 import { useBackLayer } from './history'
+import { useLook, useWide } from './looks/looks'
+import LookPicker from './looks/LookPicker.jsx'
+import { Peek, MapNav, HeroStage, HomeTiles, Hand, Rows, BottomBar } from './looks/parts.jsx'
 
 const pad = n => String(n).padStart(3, '0')
 const ZONE_TYPES = ['item', 'mob']
@@ -61,8 +64,17 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
   const [cmpMode, setCmpMode] = useState(null)   // null | 'compare' | 'sum'
   const [picked, setPicked] = useState([])
   const [showCmp, setShowCmp] = useState(false)
+  const look = useLook()
+  const wide = useWide()
+  const [lookOpen, setLookOpen] = useState(false)
+  const [peekId, setPeekId] = useState(null)
+  const [home, setHome] = useState(true)          // Kafelki: ekran główny czy lista kart
+  const withPeek = wide && ['biblioteka', 'ksiega', 'tabela'].includes(look)
+  const onTable = look === 'stol'
+  const atHome = look === 'kafelki' && home
   const stopPicking = () => { setCmpMode(null); setPicked([]); setShowCmp(false) }
   const startPicking = m => { setPicked([]); setCmpMode(c => (c === m ? null : m)) }
+  useEffect(() => { stopPicking() }, [look])
   const togglePick = id => setPicked(p => p.includes(id) ? p.filter(x => x !== id) : cmpMode === 'compare' && p.length >= 2 ? p : [...p, id])
 
   // Karty: z bazy, a bez sieci (lub przy błędzie sieci) z kopii zapisanej na urządzeniu
@@ -227,13 +239,27 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
     t.have += slots.filter(x => x.id >= from && x.id <= to && x.card).length
   }
 
+  // Kliknięcie karty zależy od wyglądu: podgląd obok, do ręki albo od razu pełna karta
+  const hit = id => {
+    if (onTable) setPicked(p => (p.includes(id) ? p.filter(x => x !== id) : [...p, id].slice(-7)))
+    else if (cmpMode) togglePick(id)
+    else if (withPeek) setPeekId(id)
+    else setOpenId(id)
+  }
+  const peekSlot = slots[(peekId ?? 0) - 1]?.card ? slots[peekId - 1] : visible.find(x => x.card)
+  const sortBy = k => {
+    if (k === 'num') { setSortKey('num'); return }
+    if (sortKey === k) setSortDir(d => (d === 'desc' ? 'asc' : 'desc'))
+    else { setSortKey(k); setSortDir('desc') }
+  }
+
   const renderTile = s => (
-    <li key={s.id} className={'tile' + (s.card ? ' open' : ' missing') + (picked.includes(s.id) ? ' picked' : '')}
+    <li key={s.id} className={'tile' + (s.card ? ' open' : ' missing') + (picked.includes(s.id) ? ' picked' : '') + (withPeek && peekSlot?.id === s.id ? ' cur' : '')}
       style={{ '--c': colorOf(s.type, s.zone, s.card?.accent), '--t': textColorOf(s.type, s.zone, s.card?.accent) }}
       {...(s.card ? { tabIndex: 0, role: 'button', 'aria-label': `Otwórz kartę ${s.id}`,
         'aria-pressed': cmpMode ? picked.includes(s.id) : undefined,
-        onClick: () => (cmpMode ? togglePick(s.id) : setOpenId(s.id)),
-        onKeyDown: e => { if (e.key === 'Enter') (cmpMode ? togglePick(s.id) : setOpenId(s.id)) } } : {})}>
+        onClick: () => hit(s.id),
+        onKeyDown: e => { if (e.key === 'Enter') hit(s.id) } } : {})}>
       <div className="tname" title={[s.card?.name, s.card?.subtitle].filter(Boolean).join(', ')}>
         <span>{s.card?.name || '\u00a0'}</span>
         {s.card?.subtitle && <small>{s.card.subtitle}</small>}
@@ -260,9 +286,10 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
   )
 
   return (
-    <main className="shell">
+    <main className={'shell lib' + (onTable && picked.length ? ' hashand' : '')}>
       <header className="bar">
         <h1>The Call of Primeval</h1>
+        {look === 'kafelki' && !home && <button className="ghost" onClick={() => setHome(true)}>Ekran główny</button>}
         <div className="who">
           <span className="muted">{guest ? 'Gość' : session.user.email}</span>
           <button className="ghost iconbtn" onClick={() => (guest ? onExit() : supabase.auth.signOut())}
@@ -274,6 +301,8 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
               <line x1="21" y1="12" x2="9" y2="12" />
             </svg>
           </button>
+          {look !== 'klasyczny' && look !== 'telefon' && <button className="ghost topmenu" onClick={() => setProgressOpen(true)}
+            aria-expanded={progressOpen} aria-controls="progress-drawer">Menu</button>}
         </div>
       </header>
 
@@ -298,6 +327,20 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
           )}
 
 
+          {look === 'mapa' && <MapNav zone={zoneDisabled ? 'all' : zone} totals={zoneTotals}
+            onZone={z => { if (zoneDisabled) setType('all'); setZone(z) }} />}
+          {look === 'bohater' && <HeroStage slots={slots} thumbs={thumbs} onOpen={setOpenId} />}
+          {atHome && <HomeTiles slots={slots} thumbs={thumbs} items={[
+            { label: 'Karty', hint: `${have} z ${TOTAL_CARDS} w bazie`, size: 'big', cards: [1, 96, 92], on: () => { setType('all'); setZone('all'); setHome(false) } },
+            { label: 'Panel gracza', hint: 'Zestaw, walka i ręczne rzuty', size: 'wide', cards: [5, 4], on: onPanel },
+            { label: 'Porównaj', hint: 'Dwie karty obok siebie', cards: [2], on: () => { setHome(false); setPicked([]); setCmpMode('compare') } },
+            { label: 'Policz statystyki', hint: 'Suma dowolnych kart', cards: [79], on: () => { setHome(false); setPicked([]); setCmpMode('sum') } },
+            !guest && { label: 'Symulacja', hint: 'Rozgrywka i zasady', size: 'wide', cards: [94, 95], on: onSim },
+            { label: 'Tabela', hint: 'Wszystkie statystyki', on: () => setTableOpen(true) },
+            { label: 'Pokaz kart', hint: 'Na cały ekran', on: () => setShowOpen(true), disabled: !showList.length },
+          ]} />}
+
+          <div className={'body' + (atHome ? ' hidden' : '')}>
           <section className="filters">
             <input type="search" placeholder="Numer lub nazwa karty" value={query}
               onChange={e => setQuery(e.target.value)} aria-label="Szukaj karty" />
@@ -359,10 +402,14 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
             </details>
           </section>
 
+          <div className="content">
           <p className="muted small">Pokazano {visible.length} z {TOTAL_CARDS}</p>
 
           {visible.length === 0 || (sorting && sortedFlat.length === 0)
             ? <p className="muted">Nic nie pasuje do filtrów.</p>
+            : look === 'tabela'
+            ? <Rows list={sorting ? sortedFlat : visible} thumbs={thumbs} current={withPeek ? peekSlot?.id : null}
+                picked={picked} onPick={hit} sortKey={sortKey} sortDir={sortDir} onSort={sortBy} />
             : sorting
             ? (
               <section className="group" style={{ '--c': 'var(--accent)', '--t': 'var(--accent)' }}>
@@ -372,6 +419,23 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
                 </h2>
                 <ul className="grid">{sortedFlat.map(renderTile)}</ul>
               </section>
+            )
+            : look === 'kolumny'
+            ? (
+              <div className="lanes">
+                {[...Object.keys(ZONES).map(z => [z, `${ZONES[z].letter} ${ZONES[z].label}`, ZONES[z].color, g => g.zone === z]),
+                  ['inne', 'Postacie i reszta', 'var(--accent)', g => !g.zone]].map(([k, label, color, test]) => {
+                  const gs = sections.filter(test)
+                  return gs.length > 0 && (
+                    <section key={k} className="lane" style={{ '--c': color }} aria-label={label}>
+                      <h2>{label}<span>{gs.reduce((a, g) => a + g.items.length, 0)}</span></h2>
+                      <div className="lanebody">
+                        {gs.map(g => <div key={g.from}><h3>{SECTION_LABEL[g.type]}</h3><ul className="grid">{g.items.map(renderTile)}</ul></div>)}
+                      </div>
+                    </section>
+                  )
+                })}
+              </div>
             )
             : sections.map((g, i) => {
                 const newZone = g.zone && g.zone !== sections[i - 1]?.zone
@@ -391,6 +455,19 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
                   </section>
                 )
               })}
+          </div>
+          {withPeek && <Peek slot={peekSlot} thumbs={thumbs} onOpen={setOpenId} />}
+          </div>
+          {onTable && <Hand slots={slots} picked={picked} thumbs={thumbs} onOpen={setOpenId}
+            onDrop={id => setPicked(p => p.filter(x => x !== id))} onClear={() => setPicked([])}
+            onCompare={() => { setCmpMode('compare'); setShowCmp(true) }} onSum={() => { setCmpMode('sum'); setShowCmp(true) }} />}
+          {look === 'telefon' && <BottomBar items={[
+            ['cards', 'Karty', () => { stopPicking(); window.scrollTo({ top: 0, behavior: 'smooth' }) }, !cmpMode],
+            ['fight', 'Walka', onPanel],
+            ['cmp', 'Porównaj', () => startPicking('compare'), cmpMode === 'compare'],
+            ['look', 'Wygląd', () => setLookOpen(true)],
+            ['more', 'Więcej', () => setProgressOpen(true)],
+          ]} />}
         </>
       )}
 
@@ -403,6 +480,7 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
             </div>
             <nav className="drawer-actions" aria-label="Akcje">
               {!guest && <button onClick={onAdd} disabled={!online}>Dodaj karty</button>}
+              <button className="ghost" onClick={() => { setProgressOpen(false); setTimeout(() => setLookOpen(true), 200) }}>Wygląd aplikacji</button>
               <button className="ghost" disabled={!cards?.length} onClick={() => { setProgressOpen(false); setTimeout(() => setTableOpen(true), 200) }}>Widok tabeli</button>
               <button className="ghost" disabled={!showList.length} onClick={() => { setProgressOpen(false); setTimeout(() => setShowOpen(true), 200) }}>Pokaz kart{statFilterOn || query || type !== 'all' || zone !== 'all' ? ' (widoczne)' : ''}</button>
               {!guest && <button className="ghost" onClick={onSim}>Symulacja rozgrywki</button>}
@@ -456,7 +534,7 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
             <span>Menu</span>
           </button>
 
-        {cmpMode && (
+        {cmpMode && !onTable && (
           <div className="cmpfloat" role="status">
             <span>
               {cmpMode === 'compare'
@@ -480,6 +558,7 @@ export default function Library({ session, guest = false, onExit, onAdd, onBacku
             thumbs={thumbs} onRemove={id => setPicked(p => p.filter(x => x !== id))}
             onClose={() => setShowCmp(false)} />
         )}
+      {lookOpen && <LookPicker onClose={() => setLookOpen(false)} />}
       {tableOpen && <Table cards={cards || []} readOnly={guest} online={online && !stale} onSaved={patchCard} onClose={() => setTableOpen(false)} />}
       {showOpen && <Show cards={showList} thumbs={thumbs} onClose={() => setShowOpen(false)} />}
       {openId != null && (() => {
