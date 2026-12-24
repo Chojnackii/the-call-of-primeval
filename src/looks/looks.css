@@ -244,8 +244,9 @@ html[data-look="stol"] .filterrow .cmpchips, html[data-look="mapa"] .filterrow .
 .hcard { position: relative; width: 116px; flex: none; transform-origin: 50% 160%; }
 .hcard:hover { z-index: 3; }
 button.hopen { padding: 0; background: none; border-radius: 8px; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,.8); line-height: 0; } .hopen img { width: 116px; display: block; }
-.hand .handhint { display: flex; align-items: center; gap: .7rem; padding-left: 1rem; }
-.handhint button { width: 2.4rem; height: 2.4rem; padding: 0; font-size: 1.3rem; line-height: 1; background: var(--surface); }
+button.handhide { position: absolute; right: 0; bottom: 4px; width: 3.25rem; height: 44px; padding: 0; display: grid; place-items: center; background: none; color: var(--text); border-radius: 0; }
+button.handhide:hover { color: var(--accent); }
+@media (max-width: 760px) { .hand .handhint { padding-right: 2.6rem; font-size: .95rem; } }
 button.hdrop { position: absolute; top: -10px; left: 50%; margin-left: -16px; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid #1d120a; font-size: 1.1rem; line-height: 1; }
 .handacts { display: flex; gap: .5rem; margin-top: .8rem; position: relative; z-index: 4; } .handacts .ghost { background: var(--surface); }
 @media (max-width: 760px) { .hcard { width: 84px; } .hopen img { width: 84px; } .handacts button { padding: .55rem .6rem; font-size: .85rem; } [data-look="stol"] .grid { grid-template-columns: repeat(3, 1fr); gap: 1rem .8rem; } }
