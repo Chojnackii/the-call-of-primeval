@@ -1,0 +1,87 @@
+/* Partia w Panelu gracza */
+.panelg .bar .who { flex-wrap: wrap; justify-content: flex-end; }
+.gm-main { font-size: 1.15rem; padding: .85rem 1.8rem; }
+.linkbtn, [data-look] button.linkbtn { background: none; color: var(--accent); padding: .5rem .3rem; text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+.gm-intro { text-align: center; margin-bottom: 2rem; }
+.gm-intro h2 { font-size: 1.9rem; }
+.pc-grid.gm-chars { grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 1rem 0 1.4rem; }
+.gm-past { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.gm-past button { width: 100%; display: flex; flex-wrap: wrap; gap: .2rem 1rem; text-align: left; align-items: baseline; }
+.gm-past .muted { margin-left: auto; font-weight: 400; font-size: .9rem; }
+.gm-msg { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; margin: 0 0 1.25rem; }
+
+/* postać na środku, po bokach statystyki i karty losu */
+.gm-hub { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 21rem) minmax(0, 1fr); gap: 2rem; align-items: center; margin-bottom: 2rem; }
+.gm-card { grid-column: 2; grid-row: 1; } .gm-now { grid-column: 1; grid-row: 1; } .gm-fate { grid-column: 3; grid-row: 1; }
+button.gm-big { display: block; width: 100%; padding: 0; background: none; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.55); }
+.gm-big .pc-img { background: none; }
+.gm-now { display: grid; gap: .9rem; justify-items: start; }
+.gm-now p { margin: 0; }
+.gm-now h2 { font-size: 2.1rem; line-height: 1.1; }
+.gm-stats { margin: 0; display: grid; gap: .5rem; width: 100%; }
+.gm-stats > div { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: .3rem; }
+.gm-stats dt { display: flex; align-items: center; gap: .45rem; color: var(--muted); } .gm-stats dt svg { color: var(--sc); }
+.gm-stats dd { margin: 0; font-size: 2rem; font-weight: 700; line-height: 1; }
+.gm-tokens { display: flex; align-items: center; gap: .35rem; }
+.gm-tokens button { width: 2.6rem; height: 2.6rem; padding: 0; font-size: 1.2rem; }
+.gm-tokens svg { fill: none; stroke: var(--muted); stroke-width: 1.5; } .gm-tokens svg.on { fill: #d8433a; stroke: #d8433a; }
+.gm-fate h2 { font-size: 1.3rem; } .gm-fate > .muted { margin: .2rem 0 .7rem; }
+.gm-fates { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.gm-fates button { position: relative; padding: .4rem .4rem .5rem; display: grid; gap: .35rem; justify-items: center; font-size: .88rem; }
+.gm-fates button:hover { border-color: var(--accent); }
+.gm-fates .pc-img { width: 78%; border-radius: 5px; background: none; }
+.gm-fates b { position: absolute; top: .3rem; right: .3rem; min-width: 1.7rem; padding: .1rem .35rem; border-radius: 99px; background: var(--accent); color: #1a120a; font-size: .95rem; text-align: center; }
+[data-look="ksiega"] .gm-fates b, [data-look="galeria"] .gm-fates b { color: #fff; }
+.gm-last { display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin: .5rem 0 0; }
+
+.gm-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; } .gm-row h2 { margin: 0; }
+.gm-row + .pg-add, .gm-row + .pc-grid { margin-top: .9rem; }
+.gm-tablebox { overflow-x: auto; }
+.gm-table { width: 100%; border-collapse: collapse; font-variant-numeric: lining-nums tabular-nums; }
+.gm-table th, .gm-table td { padding: .5rem .6rem; border-bottom: 1px solid var(--line); text-align: right; }
+.gm-table th:first-child { text-align: left; } .gm-table thead th { color: var(--muted); font-weight: 500; font-size: .88rem; }
+.gm-table tbody th { display: flex; align-items: center; gap: .8rem; font-weight: 600; } .gm-table small { display: block; color: var(--muted); font-weight: 400; }
+.gm-table thead svg { display: none; color: var(--sc); }
+.gm-table td { font-size: 1.15rem; } .gm-table tfoot th, .gm-table tfoot td { font-weight: 700; font-size: 1.3rem; border-bottom: 0; }
+button.gm-thumb { width: 3.6rem; flex: none; padding: 0; background: none; border-radius: 4px; overflow: hidden; }
+button.gm-x { width: 2.6rem; height: 2.6rem; padding: 0; font-size: 1.2rem; }
+
+.gm-back { margin-bottom: 1rem; }
+.gm-zones { margin-bottom: .8rem; }
+.gm-eq { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; } .gm-eq .pc-img { width: 3.6rem; flex: none; border-radius: 4px; } .gm-eq p { margin: 0 0 0 .5rem; flex: 1 1 14rem; }
+.gm-events { margin-top: 1rem; } .gm-events summary { cursor: pointer; padding: .4rem 0; }
+.gm-go { position: sticky; bottom: 0; padding: .8rem 0; text-align: center; background: var(--bg); z-index: 5; } .gm-go .gm-main { min-width: min(100%, 22rem); }
+.mf-finish { margin-top: .9rem; font-size: 1.1rem; padding: .8rem 1.6rem; }
+.gm-ult { display: grid; grid-template-columns: 7rem 1fr; gap: 1.1rem; align-items: center; }
+
+.gm-fights { list-style: none; margin: 0 0 .9rem; padding: 0; } .gm-fights li { display: flex; flex-wrap: wrap; gap: .1rem .9rem; padding: .5rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.gm-fights .won span:nth-child(2) { color: #6fbf8b; } .gm-fights .lost span:nth-child(2) { color: var(--danger); } .gm-fights .muted { margin-left: auto; font-size: .9rem; }
+[data-look="ksiega"] .gm-fights .won span:nth-child(2), [data-look="galeria"] .gm-fights .won span:nth-child(2) { color: #0c6b50; }
+
+.gm-end { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 70; display: grid; place-items: center; padding: 1rem; background: rgba(5, 4, 3, .78); }
+.gm-end .panel { display: grid; gap: .6rem; width: min(100%, 24rem); margin: 0; } .gm-end p { margin: 0 0 .4rem; }
+
+.gm-sum { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 2rem; align-items: center; margin-bottom: 2rem; } .gm-sum > .pc-img { border-radius: 12px; background: none; }
+.gm-sum h2 { font-size: 2.1rem; } .gm-sum .pg-verdict { display: inline-block; margin: 0 0 .5rem; } .gm-sum .gm-stats { margin: 1rem 0; max-width: 22rem; }
+.gm-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; } .gm-bars li { display: grid; grid-template-columns: minmax(6.5rem, 11rem) 1fr 2rem 3rem; gap: .7rem; align-items: center; }
+.gm-bars i { height: .9rem; background: var(--bg); border-radius: 3px; overflow: hidden; } .gm-bars i b { display: block; height: 100%; background: var(--accent); } .gm-bars strong, .gm-bars small { text-align: right; } .gm-bars small { color: var(--muted); }
+.gm-nums { margin: 0 0 1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem 1.2rem; } .gm-nums dt { color: var(--muted); font-size: .88rem; } .gm-nums dd { margin: 0; font-size: 1.6rem; font-weight: 700; }
+
+@media (max-width: 860px) {
+  .gm-hub { grid-template-columns: minmax(0, 1fr); gap: 1.3rem; justify-items: center; }
+  .gm-card, .gm-now, .gm-fate { grid-column: 1; grid-row: auto; } .gm-card { width: min(66vw, 17rem); } .gm-now, .gm-fate { width: 100%; }
+  .gm-now { justify-items: center; } .gm-now .gm-stats { grid-template-columns: repeat(3, 1fr); } .gm-stats > div { flex-direction: column; align-items: center; gap: .2rem; border: 0; } .gm-sum .gm-stats { grid-template-columns: repeat(3, 1fr); }
+  .gm-now .gm-main { width: 100%; }
+  .gm-fates { grid-template-columns: repeat(4, 1fr); } .gm-fates button { font-size: .76rem; padding: .35rem .15rem .45rem; }
+}
+@media (max-width: 600px) {
+  .pc-grid.gm-chars { grid-template-columns: repeat(6, minmax(0, 1fr)); } .gm-chars .pc-tile { grid-column: span 2; } .gm-chars .pc-tile:nth-child(4) { grid-column: 2 / span 2; }
+  .panelg .pc-name { font-size: .72rem; padding-inline: .3rem; hyphens: auto; } .gm-table thead span { display: none; } .gm-table thead svg { display: inline-block; }
+  button.gm-x { width: 2.2rem; } .gm-table td:last-child { padding-inline: .2rem 0; } .gm-table tbody th { padding-left: 0; } .gm-table td { font-size: 1.02rem; }
+  .gm-table th, .gm-table td { padding: .45rem .3rem; } .gm-table thead th { font-size: .74rem; } button.gm-thumb { width: 2.4rem; } .gm-table tbody th { gap: .5rem; font-size: .9rem; }
+  .gm-sum { grid-template-columns: 1fr; justify-items: center; text-align: center; } .gm-sum > .pc-img { width: 11rem; } .gm-sum > div { width: 100%; }
+  .gm-nums { grid-template-columns: 1fr 1fr; } .gm-bars li { grid-template-columns: 6.6rem 1fr 1.6rem 2.6rem; gap: .5rem; font-size: .9rem; }
+  .gm-past .muted, .gm-fights .muted { margin-left: 0; width: 100%; }
+}
+
+.panelg .pc-grid + h2 { margin-top: 1.4rem; }

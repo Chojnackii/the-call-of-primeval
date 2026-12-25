@@ -26,7 +26,8 @@ function DieInput({ label, value, onChange }) {
 }
 
 // Walka prowadzona ręcznie: wybór akcji + wpisane rzuty z prawdziwej kostki
-export default function ManualFight({ fight, cards, thumbs, onActions, onEnd }) {
+// onFinish: walka jest częścią partii, po rozstrzygnięciu wynik wraca na ekran postaci
+export default function ManualFight({ fight, cards, thumbs, onActions, onEnd, onFinish }) {
   const S = fight.snap, actions = fight.actions
   const skills = SKILLS.find(x => x.card === S.cid).skills
   const fights = useMemo(() => replay(S, actions, skills.map(k => k.n)), [fight])
@@ -42,6 +43,7 @@ export default function ManualFight({ fight, cards, thumbs, onActions, onEnd }) 
   const ready = pick != null && rolls.length === dice.length && rolls.every(Boolean)
   const preview = st.phase === 'player' && ready ? (pick ? skillEffect(S, st, pick, rolls) : basicEffect(S, st)) : null
   const more = st.phase === 'won' && st.idx + 1 < S.opps.length
+  const over = st.phase === 'lost' || (st.phase === 'won' && !more)
   const status = [
     st.fury > 0 && `Bycza Furia: +${st.fury} zwinności`,
     st.dodge > 0 && `Unik: jeszcze ${st.dodge} ${st.dodge === 1 ? 'atak' : 'ataki'}`,
@@ -107,11 +109,12 @@ export default function ManualFight({ fight, cards, thumbs, onActions, onEnd }) 
         {more && <button onClick={() => push({ t: 'next' })}>Następny boss: {S.opps[st.idx + 1].name}</button>}
       </div>}
       {st.phase === 'lost' && <p className="pg-verdict lose">{S.name} przegrywa z: {st.opp.name} i traci żeton życia.</p>}
+      {over && onFinish && <button className="mf-finish" onClick={() => onFinish(fights)}>Wróć do postaci</button>}
 
       <div className="mf-row mf-tools">
         <button className="ghost" disabled={!actions.length} onClick={() => onActions(actions.slice(0, -1))}>Cofnij ostatni ruch</button>
         <button className="ghost" disabled={!actions.length} onClick={() => onActions([])}>Walka od nowa</button>
-        <button className="ghost" onClick={onEnd}>Zakończ i zmień zestaw</button>
+        <button className="ghost" onClick={onEnd}>{onFinish ? 'Przerwij bez zapisywania' : 'Zakończ i zmień zestaw'}</button>
       </div>
 
       {fights.map((f, i) => f.log.length > 0 && { f, i }).filter(Boolean).reverse().map(({ f, i }) => (
